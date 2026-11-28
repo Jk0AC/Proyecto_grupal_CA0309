@@ -1,4 +1,6 @@
 
+#Lectura y limpieza de data: ----
+
 
 tabla.mortalidad <- read.delim("data/CA0309_Mortalidad_CR2023.csv", sep = ",")
 

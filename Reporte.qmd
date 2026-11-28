@@ -278,6 +278,10 @@ Ante los resultados, se recomienda **revisar la estructura de primas**, dado el 
 
 Asimismo, ante las necesidades de liquidez proyectadas, especialmente en escenarios adversos, se recomienda **planificar los aportes financieros** para evitar déficits de efectivo y evaluar la relación entre los recursos disponibles y las reservas, identificando posibles necesidades adicionales de respaldo. Estas medidas buscan mejorar la rentabilidad, controlar los costos y fortalecer la capacidad financiera de la cartera.
 
+```{=typst}
+#pagebreak()
+```
+
 ## E. Equity-linked y rentabilidad estocástica
 
 Se evaluó **una cuenta individual representativa de un hombre de 45 años**, independiente de la cartera colectiva. En **R**, con `set.seed(2026)`, se generaron 1.000 trayectorias financieras de cinco años mediante logrendimientos independientes de media 0,04 y desviación estándar 0,15. Se usaron las **mismas trayectorias** para ambas garantías (100.000 y 110.000 u.m.) y un cargo del 2 % sobre el saldo al inicio de cada año.

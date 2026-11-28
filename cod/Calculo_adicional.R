@@ -120,8 +120,9 @@ grafico.comp.resultados <- ggplot(datos.comp.resultados,
                "Prima de 55 000 u.m." = "#E76F51")
   ) +
   labs(
-    title = "Comparación de resultados anuales",
+    title = "",
     subtitle = "Escenario base vs. incremento de prima",
+    caption = "fuente: elaboración propia con los resultados obtenidos",
     x = "Año",
     y = "Resultado (millones de u.m.)",
     color = "Escenario"
@@ -129,6 +130,7 @@ grafico.comp.resultados <- ggplot(datos.comp.resultados,
   theme_minimal(base_size = 12) +
   theme(legend.position = "bottom",
         plot.title = element_text(face = "bold", hjust = 0.5),
+        plot.caption.position = "plot",
         plot.subtitle = element_text(hjust = 0.5))
 
 
@@ -158,8 +160,15 @@ grafico.comp.flujos.ad <- tabla.comp.adicional %>%
   geom_point(size = 2) +
   facet_wrap(~ Flujo, scales = "free_y") +
   scale_x_continuous(breaks = 1:5) +
+  scale_color_manual(
+    values = c(
+      "Prima 50 000 u.m." = "#2563EB",
+      "Prima 55 000 u.m." = "#E76F51"
+    )
+  ) +
   labs(
-    title = "Comparación de flujos por escenario",
+    title = "",
+    caption = "fuente: elaboración propia con los resultados obtenidos",
     x = "Año",
     y = "Millones de u.m.",
     color = "Escenario"
@@ -167,6 +176,7 @@ grafico.comp.flujos.ad <- tabla.comp.adicional %>%
   theme_minimal() +
   theme(legend.position = "bottom",
         plot.title = element_text(face = "bold", hjust = 0.5),
+        plot.caption.position = "plot",
         legend.title = element_text(face = "bold", size = 10),
         strip.text = element_text(face = "bold", size = 10))
 
@@ -210,8 +220,8 @@ grafico.recursos.ad <- ggplot(datos.recursos.ad,
     )
   ) +
   labs(
-    title = "Comparación de recursos por escenario",
-    subtitle = "Primas anuales de 50 000 y 55 000 u.m.",
+    title = "",
+    caption = "fuente: elaboración propia con los resultados obtenidos",
     x = "Año",
     y = "Millones de u.m.",
     color = "Escenario"
@@ -220,43 +230,9 @@ grafico.recursos.ad <- ggplot(datos.recursos.ad,
   theme(legend.position = "bottom",
         plot.title = element_text(face = "bold", hjust = 0.5),
         plot.subtitle = element_text(hjust = 0.5),
+        plot.caption.position = "plot",
         strip.text = element_text(face = "bold", size = 10)
         )
-
-
-
-## Gráfico aportes: ----
-
-datos.aportes <- bind_rows(
-  recursos[[1]] %>%
-    mutate(Escenario = "Prima 50 000"),
-  recursos.adicional[[1]] %>%
-    mutate(Escenario = "Prima 55 000")
-) %>%
-  mutate(aporte = aporte / 1e6)
-
-
-graf.comp.ad.aportes <- ggplot(datos.aportes,
-       aes(x = factor(anio), y = aporte, fill = Escenario)) +
-  geom_col(position = "dodge", width = 0.7) +
-  scale_fill_manual(
-    values = c(
-      "Prima 50 000" = "#2563EB",
-      "Prima 55 000" = "#E76F51"
-    )
-  ) +
-  labs(
-    title = "Comparación de aportes requeridos",
-    subtitle = "Financiamiento para evitar recursos deficitarios",
-    x = "Año",
-    y = "Millones de u.m.",
-    fill = "Escenario"
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(legend.position = "bottom",
-        plot.title = element_text(face = "bold", hjust = 0.5),
-        plot.subtitle = element_text(hjust = 0.5))
-
 
 
 # Exportación: ----

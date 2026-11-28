@@ -49,4 +49,4 @@ quarto render Reporte.qmd
 
 ## Resultados
 
-El documento [Reporte.pdf](Reporte.pdf) contiene el informe final, incluyendo la metodología, los cálculos, el análisis de resultados, las conclusiones y los anexos correspondientes.
+El documento [Reporte.pdf](Reporte.pdf) contiene el informe final, incluyendo los cálculos, el análisis de resultados, las conclusiones y los anexos correspondientes.

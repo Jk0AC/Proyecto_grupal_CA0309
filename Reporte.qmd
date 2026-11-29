@@ -1,3 +1,4 @@
+
 ---
 title: "Proyecto final"
 
@@ -888,6 +889,60 @@ grafico.comp.flujos.ad
 #pagebreak()
 ```
 
+## Anexo E. Trayectoria verificable y comprobaciones del modelo equity-linked
+
+El siguiente cuadro presenta la trayectoria 1 de la simulación, utilizada para comprobar el orden de los cargos, la evolución del saldo y el valor presente de los ingresos del proveedor. Los cálculos corresponden a una cuenta inicial de 100.000 u.m. y a cinco años de proyección.
+
+```{r}
+#| label: tbl-anexo-e1
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+detalle_E <- read.csv("cod/Inciso_E_resultados/E4_detalle_trayectoria_1.csv")
+
+detalle_E |>
+  dplyr::transmute(
+    `Año` = anio,
+    `Edad` = edad,
+    `Saldo inicial` = round(saldo_inicio, 2),
+    `Cargo` = round(cargo_inicio, 2),
+    `Saldo final` = round(saldo_cierre, 2),
+    `VP cargo` = round(VP_cargo, 2)
+  ) |>
+  knitr::kable(
+    caption = "Trayectoria 1: evolución anual de la cuenta (u.m.)",
+    format = "pipe",
+    align = c("c", "c", rep("r", 4))
+  )
+```
+
+Se verificó que los cargos se deducen antes de aplicar el rendimiento, que los saldos de cierre coinciden con los saldos iniciales del período siguiente y que el NPV corresponde a la diferencia entre el valor presente de los cargos y el valor presente del complemento de garantía.
+
+```{r}
+#| label: tbl-anexo-e2
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+verif_E <- read.csv("cod/Inciso_E_resultados/E6_verificaciones.csv")
+
+knitr::kable(
+  verif_E,
+  caption = "Comprobaciones automáticas del inciso E",
+  col.names = c("Verificación", "Resultado"),
+  format = "pipe",
+  align = c("l", "c")
+)
+```
+
+Las 11 comprobaciones automáticas presentaron resultado satisfactorio durante la ejecución en RStudio. Los archivos completos de la simulación, incluidas las 1.000 observaciones del NPV, se encuentran en `cod/Inciso_E_resultados/E3_NPV_trayectorias.csv`. El script `cod/Inciso_E.R` permite reproducir los resultados mediante la semilla 2026 y los parámetros del ejercicio.
+
+```{=typst}
+#pagebreak()
+```
 
 # Contribuciones individuales
 
@@ -913,9 +968,17 @@ grafico.comp.flujos.ad
 
 **Declaración de uso de IA:** Se utilizó ChatGPT (OpenAI, 2026) como herramienta de apoyo para la revisión de la redacción, la aclaración de conceptos y la asistencia secundaria en la elaboración de código. Los resultados y contenidos generados fueron revisados y validados por el autor.
 
+**Nombre:** Oscar Mario Espinoza Camacho (C32699).
 
+**Tarea técnica:** Desarrollo del inciso E (*Equity-linked y rentabilidad estocástica*) y del inciso F (*Interpretación conceptual de NIIF 17*), así como integración de ambos apartados al informe.
 
+**Código:** `cod/Inciso_E.R`, implementado en R para simular 1.000 trayectorias de inversión durante cinco años, utilizando la semilla 2026. El programa incorpora probabilidades de permanencia, compara las garantías de 100.000 y 110.000 unidades monetarias y calcula el NPV medio del proveedor, la frecuencia de pérdida y el CTE95. El inciso F corresponde a un análisis conceptual que no requiere código adicional.
 
+**Resultados:** Generación de tablas CSV, histogramas y verificaciones en la carpeta `cod/Inciso_E_resultados/`. Se obtuvo un NPV medio de 4.054,40 u.m. para la garantía de 100.000 y de 1.093,46 u.m. para la de 110.000, concluyendo que la primera presenta menor riesgo financiero para el proveedor. Se desarrollaron las cuatro respuestas conceptuales sobre NIIF 17 y se incorporaron ambos incisos al informe.
+
+**Verificación:** Ejecución del script en RStudio y aprobación de las 11 comprobaciones automáticas. Se revisaron la consistencia de la evolución anual de la cuenta, los cargos, las probabilidades de permanencia y la relación entre las garantías y el NPV. Asimismo, se comprobó el renderizado de las secciones E y F en PDF.
+
+**Declaración de uso de IA:** Se utilizó ChatGPT (OpenAI, GPT-6) durante noviembre de 2026 como herramienta de apoyo significativo en el desarrollo y revisión del código, la explicación de las fórmulas, la interpretación actuarial de los resultados y la redacción de los incisos E y F. Los resultados fueron comprobados mediante ejecución en RStudio, revisión de las 11 verificaciones automáticas y contraste con los materiales e instrucciones del curso.
 
 # Referencias
 
@@ -942,10 +1005,4 @@ Insurance. Wiley.
 
 ## Enlace a Repositorio
 <https://github.com/Jk0AC/Proyecto_grupal_CA0309.git>
-
-
-
-
-
-
 

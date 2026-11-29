@@ -16,16 +16,8 @@ tabla.resultados.adv <- calcular.resultados(Gasto = gasto.anual.alterno,
 
 recursos.adv <- calcular.recursos(F0, tabla.resultados.adv, j.alterno)
 
-
-#Matriz conparativa de aportes:
-
-matriz.comp.aportes.adv <- matrix(c(recursos[4], recursos.adv[4], 
-         recursos[2], recursos.adv[2], 
-         recursos[3], recursos.adv[3]), 
-         ncol = 2, nrow = 3, byrow = T, 
-       dimnames = list(c("Respaldo", "Mínimo", "Total"), 
-                       c("Base", "Adverso")))
-
+## Tabla recursos escenario adverso: ----
+tabla.recursos.adv <- recursos.adv
 
 ## Tabla NPV y Margen escenario adverso: ----
 
@@ -36,17 +28,6 @@ tabla.NPV.adv <- tabla.resultados.adv %>%
          VP.primas = Descuento*(1+interes)*Primas.anual) %>% 
   summarise(NPV = - gasto.adquisicion*N0 + sum(VP.flujos),
             Margen = NPV/sum(VP.primas))
-
-
-# Matriz NPV base contra adverso:
-
-
-matriz.comp.NPV.adv <- matrix(c(resumen.NPV$NPV, tabla.NPV.adv$NPV,
-                             resumen.NPV$Margen, tabla.NPV.adv$Margen), 
-                          nrow = 2, ncol = 2,
-                          byrow = T, 
-                          dimnames = list(c("NPV", "Margen"), 
-                                          c("Base", "Adverso")))
 
 
 # Tabla comparativa base contra adverso:
@@ -84,6 +65,4 @@ write.csv(tabla.resultados.adv, "cod/Inciso_D_resultados/ D1_tabla_resultados_ad
 write.csv(recursos.adv[[1]], "cod/Inciso_D_resultados/ D2_tabla_recursos_adv.csv", row.names = FALSE)
 write.csv(tabla.NPV.adv, "cod/Inciso_D_resultados/ D3_tabla_flujos_NPV_adv.csv", row.names = FALSE)
 write.csv(tabla.comp.escenarios, "cod/Inciso_D_resultados/ D4_tabla_comp_escenarios.csv", row.names = FALSE)
-write.csv(matriz.comp.aportes.adv, "cod/Inciso_D_resultados/ D5_matriz_comp_aportes_adv.csv", row.names = FALSE)
-write.csv(matriz.comp.NPV.adv, "cod/Inciso_D_resultados/ D6_matriz_comp_NPV_adv.csv", row.names = FALSE)
 

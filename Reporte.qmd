@@ -1,7 +1,6 @@
 ---
-title: "Proyecto final"
+title: "Proyecto final Contingencias de Vida II"
 
-subtitle: "Contingencias de Vida II"
 
 title-block-style: default
 author: |- 
@@ -653,9 +652,6 @@ necesidades adicionales de respaldo. Estas medidas buscan mejorar la
 rentabilidad, controlar los costos y fortalecer la capacidad financiera
 de la cartera.
 
-```{=typst}
-#pagebreak()
-```
 ## E. Equity-linked y rentabilidad estocástica
 
 Se evaluó **una cuenta individual representativa de un hombre de 45
@@ -744,9 +740,6 @@ El detalle anual de la trayectoria 1, las 1.000 observaciones de NPV y
 las verificaciones se conservan en `cod/Inciso_E_resultados/` como
 anexos reproducibles.
 
-```{=typst}
-#pagebreak()
-```
 ## F. Interpretación conceptual de NIIF 17
 
 **1. Medición inicial y ajuste por riesgo (RA).** Para el seguro de
@@ -788,9 +781,7 @@ equivale a cobrar efectivo, un aporte de fondos no es utilidad y una CSM
 positiva no asegura liquidez. Por eso, rentabilidad, medición contable y
 suficiencia de recursos deben evaluarse por separado.
 
-```{=typst}
-#pagebreak()
-```
+
 # Evaluación del aumento de prima
 
 El incremento de la prima anual de 50 000 a 55 000 u.m. **mejora los
@@ -846,7 +837,7 @@ tarifarias injustificadas.
 ```{=typst}
 // Anexos: tablas largas pueden partirse entre páginas, con letra y relleno menores
 #show figure: set block(breakable: true)
-#set text(size: 9pt)
+#set text(size: 12pt)
 #set table(inset: (x: 4pt, y: 3pt))
 ```
 ## Anexo A. Comprobaciones y población inicial por edad y sexo
@@ -896,9 +887,42 @@ cbind(izq, der) %>%
                align = rep("r", 6))
 ```
 
-## Flujos profit testing
+## Anexo C. Flujos profit testing 
 
-```{=typst}
+```{r}
+#| echo: false
+#| output: asis
+
+datos <- tabla.NPV
+
+# Conversión de los montos a MM de u.m.
+for (i in c(2, 3, 5, 6)) {
+  datos[[i]] <- formatC(
+    datos[[i]] / 1e6,
+    format = "f",
+    digits = 2,
+    big.mark = " ",
+    decimal.mark = ","
+  )
+}
+
+# Factor de descuento
+datos[[4]] <- formatC(
+  datos[[4]],
+  format = "f",
+  digits = 3,
+  decimal.mark = ","
+)
+
+# Generación de las filas
+filas <- apply(datos, 1, function(fila) {
+  paste0("[", fila, "]", collapse = ", ")
+})
+
+# Apertura del bloque Typst
+cat(strrep("`", 3), "{=typst}\n", sep = "")
+
+cat('
 #figure(
   align(center)[
     #set text(size: 9pt)
@@ -906,38 +930,26 @@ cbind(izq, der) %>%
       columns: (0.5fr, 1.2fr, 1.2fr, 1fr, 1.2fr, 1.2fr),
       stroke: none,
       inset: (x: 3pt, y: 5pt),
-      align: (center, center, center, center, center, center),
+      align: center,
 
       table.hline(stroke: 0.8pt + black),
 
       table.header(
-        ..(
-          [Año],
-          [Resultado \ cartera],
-          [Primas \ anuales],
-          [Factor de \ descuento],
-          [VP de \ flujos],
-          [VP de \ primas]
-        ).map(c => table.cell(align: center)[#strong(c)])
+        [*Año*],
+        [*Resultado \\ cartera*],
+        [*Primas \\ anuales*],
+        [*Factor de \\ descuento*],
+        [*VP de \\ flujos*],
+        [*VP de \\ primas*],
       ),
 
       table.hline(stroke: 0.5pt + black),
+')
 
-      [1], [-4 754,72], [5 200,20], [0,962],
-      [-4 571,84], [5 200,20],
+# Incorporación de los datos
+cat(paste(filas, collapse = ",\n"), ",\n", sep = "")
 
-      [2], [-145,86], [4 996,41], [0,925],
-      [-134,85], [4 804,24],
-
-      [3], [25,50], [4 798,08], [0,889],
-      [22,67], [4 436,09],
-
-      [4], [-308,79], [4 605,13], [0,855],
-      [-263,95], [4 093,94],
-
-      [5], [-200,25], [4 417,46], [0,822],
-      [-164,59], [3 776,07],
-
+cat('
       table.hline(stroke: 0.8pt + black),
     )
   ],
@@ -945,10 +957,40 @@ cbind(izq, der) %>%
             (montos en MM de u.m.)],
   kind: table,
 ) <tbl-detalle-npv>
-```
-## Escenario adverso: menor rendimiento y mayor gasto por póliza
+')
 
-```{=typst}
+# Cierre del bloque Typst
+cat(strrep("`", 3), "\n", sep = "")
+```
+
+## Anexo D. Escenario adverso: menor rendimiento y mayor gasto por póliza
+
+```{r}
+#| echo: false
+#| output: asis
+
+datos <- tabla.resultados.adv
+
+# Conversión de los montos a MM de u.m.
+for (i in 2:9) {
+  datos[[i]] <- formatC(
+    datos[[i]] / 1e6,
+    format = "f",
+    digits = 2,
+    big.mark = " ",
+    decimal.mark = ","
+  )
+}
+
+# Generación de las filas
+filas <- apply(datos, 1, function(fila) {
+  paste0("[", fila, "]", collapse = ", ")
+})
+
+# Apertura del bloque Typst
+cat(strrep("`", 3), "{=typst}\n", sep = "")
+
+cat('
 #figure(
   align(center)[
     #set text(size: 9pt)
@@ -963,42 +1005,62 @@ cbind(izq, der) %>%
       table.header(
         ..(
           [Año],
-          [Reserva \ inicial],
-          [Primas \ anuales],
-          [Gastos \ anuales],
-          [Comisiones \ anuales],
-          [Fondos \ acumulados],
-          [Beneficios \ anuales],
-          [Reserva \ final],
-          [Resultado \ cartera]
+          [Reserva \\ inicial],
+          [Primas \\ anuales],
+          [Gastos \\ anuales],
+          [Comisiones \\ anuales],
+          [Fondos \\ acumulados],
+          [Beneficios \\ anuales],
+          [Reserva \\ final],
+          [Resultado \\ cartera]
         ).map(c => table.cell(align: center)[#strong(c)])
       ),
 
       table.hline(stroke: 0.5pt + black),
+')
 
-      [1], [0,00], [5 200,20], [1 144,04], [260,01],
-      [3 947,99], [4 852,75], [3 997,13], [-4 901,88],
+# Incorporación de los datos
+cat(paste(filas, collapse = ",\n"), ",\n", sep = "")
 
-      [2], [3 997,13], [4 996,41], [1 099,21], [249,82],
-      [7 950,28], [4 918,86], [3 358,65], [-327,23],
-
-      [3], [3 358,65], [4 798,08], [1 055,58], [239,90],
-      [7 135,70], [4 977,01], [2 302,56], [-143,87],
-
-      [4], [2 302,56], [4 605,13], [1 013,13], [230,26],
-      [5 890,88], [5 027,77], [1 325,24], [-462,14],
-
-      [5], [1 325,24], [4 417,46], [971,84], [220,87],
-      [4 731,99], [5 070,50], [0,00], [-338,51],
-
+cat('
       table.hline(stroke: 0.8pt + black),
     )
   ],
   caption: [Resultados anuales del profit testing del escenario adverso (MM de u.m.)],
   kind: table,
 ) <tbl-resultados-completos>
+')
+
+# Cierre del bloque Typst
+cat(strrep("`", 3), "\n", sep = "")
 ```
-```{=typst}
+
+```{r}
+#| echo: false
+#| output: asis
+
+datos <- tabla.recursos.ad 
+
+# Conversión de los montos a MM de u.m.
+for (i in 2:4) {
+  datos[[i]] <- formatC(
+    datos[[i]] / 1e6,
+    format = "f",
+    digits = 2,
+    big.mark = " ",
+    decimal.mark = ","
+  )
+}
+
+# Generación de las filas
+filas <- apply(datos, 1, function(fila) {
+  paste0("[", fila, "]", collapse = ", ")
+})
+
+# Apertura del bloque Typst
+cat(strrep("`", 3), "{=typst}\n", sep = "")
+
+cat('
 #figure(
   align(center)[
     #set text(size: 9pt)
@@ -1018,23 +1080,84 @@ cbind(izq, der) %>%
       ),
 
       table.hline(stroke: 0.5pt + black),
+')
 
-      [1], [1 799,35], [0,00], [1 799,35],
-      [2], [745,74], [0,00], [745,74],
-      [3], [-558,74], [558,74], [0,00],
-      [4], [-1 531,56], [1 531,56], [0,00],
-      [5], [-1 716,76], [1 716,76], [0,00],
+# Incorporación de los datos
+cat(paste(filas, collapse = ",\n"), ",\n", sep = "")
 
+cat('
       table.hline(stroke: 0.8pt + black),
     )
   ],
   caption: [Recursos y aportes del escenario adverso (MM de u.m.)],
   kind: table,
 ) <tbl-recursos-adverso>
+')
+
+# Cierre del bloque Typst
+cat(strrep("`", 3), "\n", sep = "")
 ```
+
 ```{=typst}
 #pagebreak()
 ```
+
+## Anexo E. Trayectoria verificable y comprobaciones del modelo equity-linked
+
+El siguiente cuadro presenta la trayectoria 1 de la simulación, utilizada para comprobar el orden de los cargos, la evolución del saldo y el valor presente de los ingresos del proveedor. Los cálculos corresponden a una cuenta inicial de 100.000 u.m. y a cinco años de proyección.
+
+```{r}
+#| label: tbl-anexo-e1
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+detalle_E <- read.csv("cod/Inciso_E_resultados/E4_detalle_trayectoria_1.csv")
+
+detalle_E |>
+  dplyr::transmute(
+    `Año` = anio,
+    `Edad` = edad,
+    `Saldo inicial` = round(saldo_inicio, 2),
+    `Cargo` = round(cargo_inicio, 2),
+    `Saldo final` = round(saldo_cierre, 2),
+    `VP cargo` = round(VP_cargo, 2)
+  ) |>
+  knitr::kable(
+    caption = "Trayectoria 1: evolución anual de la cuenta (u.m.)",
+    format = "pipe",
+    align = c("c", "c", rep("r", 4))
+  )
+```
+
+Se verificó que los cargos se deducen antes de aplicar el rendimiento, que los saldos de cierre coinciden con los saldos iniciales del período siguiente y que el NPV corresponde a la diferencia entre el valor presente de los cargos y el valor presente del complemento de garantía.
+
+```{r}
+#| label: tbl-anexo-e2
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+verif_E <- read.csv("cod/Inciso_E_resultados/E6_verificaciones.csv")
+
+knitr::kable(
+  verif_E,
+  caption = "Comprobaciones automáticas del inciso E",
+  col.names = c("Verificación", "Resultado"),
+  format = "pipe",
+  align = c("l", "c")
+)
+```
+
+Las 11 comprobaciones automáticas presentaron resultado satisfactorio durante la ejecución en RStudio. Los archivos completos de la simulación, incluidas las 1.000 observaciones del NPV, se encuentran en `cod/Inciso_E_resultados/E3_NPV_trayectorias.csv`. El script `cod/Inciso_E.R` permite reproducir los resultados mediante la semilla 2026 y los parámetros del ejercicio.
+
+
+```{=typst}
+#pagebreak()
+```
+
 ## Cálculo adicional: aumento de prima
 
 ```{r}
@@ -1076,73 +1199,13 @@ grafico.comp.flujos.ad
 ```{=typst}
 #pagebreak()
 ```
-## Anexo E. Trayectoria verificable y comprobaciones del modelo equity-linked
 
-El siguiente cuadro presenta la trayectoria 1 de la simulación,
-utilizada para comprobar el orden de los cargos, la evolución del saldo
-y el valor presente de los ingresos del proveedor. Los cálculos
-corresponden a una cuenta inicial de 100.000 u.m. y a cinco años de
-proyección.
 
-```{r}
-#| label: tbl-anexo-e1
-#| echo: false
-#| message: false
-#| warning: false
-#| results: asis
 
-detalle_E <- read.csv("cod/Inciso_E_resultados/E4_detalle_trayectoria_1.csv")
 
-detalle_E |>
-  dplyr::transmute(
-    `Año` = anio,
-    `Edad` = edad,
-    `Saldo inicial` = round(saldo_inicio, 2),
-    `Cargo` = round(cargo_inicio, 2),
-    `Saldo final` = round(saldo_cierre, 2),
-    `VP cargo` = round(VP_cargo, 2)
-  ) |>
-  knitr::kable(
-    caption = "Trayectoria 1: evolución anual de la cuenta (u.m.)",
-    format = "pipe",
-    align = c("c", "c", rep("r", 4))
-  )
-```
-
-Se verificó que los cargos se deducen antes de aplicar el rendimiento,
-que los saldos de cierre coinciden con los saldos iniciales del período
-siguiente y que el NPV corresponde a la diferencia entre el valor
-presente de los cargos y el valor presente del complemento de garantía.
-
-```{r}
-#| label: tbl-anexo-e2
-#| echo: false
-#| message: false
-#| warning: false
-#| results: asis
-
-verif_E <- read.csv("cod/Inciso_E_resultados/E6_verificaciones.csv")
-
-knitr::kable(
-  verif_E,
-  caption = "Comprobaciones automáticas del inciso E",
-  col.names = c("Verificación", "Resultado"),
-  format = "pipe",
-  align = c("l", "c")
-)
-```
-
-Las 11 comprobaciones automáticas presentaron resultado satisfactorio
-durante la ejecución en RStudio. Los archivos completos de la
-simulación, incluidas las 1.000 observaciones del NPV, se encuentran en
-`cod/Inciso_E_resultados/E3_NPV_trayectorias.csv`. El script
-`cod/Inciso_E.R` permite reproducir los resultados mediante la semilla
-2026 y los parámetros del ejercicio.
-
-```{=typst}
-#pagebreak()
-```
 # Contribuciones individuales
+
+El proyecto se desarolló en un repositorio colaborativo en línea en la página de Github, el link al mismo se encuentra referencias.
 
 **Nombre:** Luis Diego Elizondo Fennell.
 
@@ -1180,6 +1243,8 @@ adicional de la ronda 1* en la guía de trabajo).
 -   `cod/Inciso_D.R`,
 
 -   `cos/Calculo_adicional.R`
+
+-   `cod/Funciones.R` se añadieron algunas funciones autimatizar cálculos de resultados y recursos del profit testing.
 
 **Resultados:** Tablas en formato `.csv` en la carpetas:
 
@@ -1249,6 +1314,7 @@ Hardy, M. R. (2003). Investment Guarantees: Modeling and Risk Management for Equ
 Insurance. Wiley. 
 ]
 ```
+
 ## Enlace a Repositorio
 
 <https://github.com/Jk0AC/Proyecto_grupal_CA0309.git>

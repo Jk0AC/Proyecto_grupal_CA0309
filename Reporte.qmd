@@ -6,7 +6,10 @@ subtitle: "Contingencias de Vida II"
 title-block-style: default
 author: |- 
    Jean Carlo Sanabria Martínez — C37241 \
+   Luis Diego Elizondo Fennell — C4E844 \
+   Oscar Mario Espinoza Camacho — C32699 \
    Universidad de Costa Rica, Escuela de Mátematica, Departamento de Ciencias Actuariales \
+   Ciudad Universitaria Rodrigo Facio, San Pedro de Montes de Oca, San José, Costa Rica \
    Profesor: Yerling Ramírez Morera \
    22 de agosto de 2026
     
@@ -42,7 +45,7 @@ header-includes:
     )[
       #grid(
         columns: (1fr, auto),
-        [CA-0309 | Contingencia de Vida II],
+        [CA-0309 Contingencia de Vida II],
         [#counter(page).display()]
            )
          ]
@@ -60,10 +63,6 @@ header-includes:
     )
     
     #set par(spacing: 1em)
-    
-crossref:
-  tbl-title: "Tabla"
-  tbl-prefix: "Tabla"
       
 execute:
   echo: false
@@ -99,6 +98,7 @@ source("cod/Funciones.R") %>% capture.output() %>% invisible()
 # Carga de archivos resolución incisos proyecto:
 
 source("cod/Inciso_A.R") %>% capture.output() %>% invisible()
+source("cod/Inciso_B.R", local = new.env()) %>% capture.output() %>% invisible()
 source("cod/Inciso_C.R") %>% capture.output() %>% invisible()
 source("cod/Inciso_D.R") %>% capture.output() %>% invisible()
 source("cod/Calculo_adicional.R") %>% capture.output() %>% invisible()
@@ -107,46 +107,269 @@ source("cod/Inciso_E.R")%>% capture.output() %>% invisible
 ```
 
 
+```{r}
+#| include: false
+# Resultados exportados por cod/Inciso_A.R y cod/Inciso_B.R
+dirA <- "cod/Inciso_A_resultados"
+dirB <- "cod/Inciso_B_resultados"
+f.es <- function(x, d = 0) format(round(x, d), big.mark = ".", decimal.mark = ",",
+                                  nsmall = d, trim = TRUE)
+leerA <- function(a) read.csv(file.path(dirA, a), check.names = FALSE)
+leerB <- function(a) read.csv(file.path(dirB, a), check.names = FALSE)
+
+rA1 <- leerA("A1_cuadro_registros_N0.csv");  rA2 <- leerA("A2_traslapes.csv")
+rA3 <- leerA("A3_poblacion_inicial_edad_sexo.csv")
+rA4 <- leerA("A4_proyeccion_por_cohorte.csv"); rA5 <- leerA("A5_tabla_anual_por_causa.csv")
+rA6 <- leerA("A6_verificaciones.csv")
+rB1 <- leerB("B1_activos_con_sin_pareja.csv"); rB2 <- leerB("B2_edades_asignadas.csv")
+rB3 <- leerB("B3_probabilidades_por_edad_sexo.csv")
+rB5 <- leerB("B5_VP_agregados.csv");          rB7 <- leerB("B7_esperados_por_anio.csv")
+rB8 <- leerB("B8_verificaciones.csv")
+
+# El cuadro A1 se lee por etiqueta: sirve aunque falten los motivos con cero registros
+nr      <- nrow(rA1)
+n.reg   <- rA1$registros[1]                 # registros en la hoja Activos
+n.excl  <- rA1$registros[nr - 1]            # total de excluidos
+n0.rep  <- rA1$registros[nr]                # población inicial N0
+cnt <- function(m) { i <- grep(m, rA1$concepto, ignore.case = TRUE)
+                     if (length(i)) rA1$registros[i[1]] else 0 }
+ex <- c(dup = cnt("dupli"), nac = cnt("nacim"), sexo = cnt("sexo"),
+        edad = cnt("edad fuera"), def = cnt("defun"))
+n.sexo.inv <- rA2$cumplen[grepl("sexo", rA2$criterio, ignore.case = TRUE)]  # criterio sin traslape
+n0.sexo <- tapply(rA3$N0, rA3$sexo, sum)    # N0 por sexo
+a5.cierto <- (1 - 1.04^-5) / 0.04           # renta cierta de 5 años al 4 %
+
+# Cuotas mensuales ya pagadas de la población inicial (objeto `base`, de limpieza_data.R)
+cuo <- base[["Cuotas Fondo Mutual"]]
+cu  <- c(p25 = unname(quantile(cuo, 0.25)), med = median(cuo),
+         p75 = unname(quantile(cuo, 0.75)), max = max(cuo))
+```
+
+## A. Población, decrementos y multiestado
+
+La proyección parte de la hoja *Activos* (`r f.es(n.reg)` registros), que representa un solo momento. Las edades se calculan en años cumplidos con la fecha de nacimiento y el 31/12/2025, fecha de referencia supuesta. Las hojas *Fallecidos* e *Inactivos* se usaron solo para revisar calidad: ningún identificador de *Activos* aparece en ellas, por lo que no se eliminó ningún activo por ese cruce. Cada registro excluido recibe un único motivo, asignado por orden de prioridad, de modo que los conteos no se duplican y concilian con la población inicial $N_0$.
+
+```{r}
+#| label: tbl-inciso-a1
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+just <- c("Una sola observación por persona; se conserva la primera aparición",
+          "No permite calcular la edad cumplida",
+          "La mortalidad de tabla depende del sexo",
+          "Fuera del rango admisible de 0 a 106 años",
+          "Inconsistente con la condición de activo")
+
+data.frame(
+  Concepto = c("Registros en la hoja *Activos*",
+               paste0("(−) ", c("Identificador duplicado", "Sin nacimiento válido",
+                                "Sin sexo utilizable", "Edad fuera de 0 a 106",
+                                "Defunción informada entre activos")),
+               "Total excluidos",
+               "Población inicial utilizada $N_0$"),
+  Registros = f.es(c(n.reg, ex, n.excl, n0.rep)),
+  Justificación = c("Base de partida", just, "Suma de las exclusiones",
+                    "Registros que ingresan a la proyección")
+) %>%
+  knitr::kable(
+    caption = "Registros de Activos, exclusiones justificadas y población inicial",
+    align = c("l", "r", "l")
+  )
+```
+
+Los criterios se traslapan solo en parte: de los `r n.sexo.inv` registros sin sexo utilizable, `r n.sexo.inv - ex[["sexo"]]` ya estaban excluidos por carecer de nacimiento válido, y solo `r ex[["sexo"]]` se excluye por este motivo. La población inicial es $N_0=$ `r f.es(n0.rep)`, de los cuales `r f.es(n0.sexo[["F"]])` son mujeres y `r f.es(n0.sexo[["M"]])` hombres, y coincide con la suma de las cohortes por edad y sexo.
+
+La variable *Cuotas Fondo Mutual* registra cantidades de cuotas mensuales ya pagadas; $n/12$ expresa años equivalentes de aportación, sin demostrar afiliación continua. En la población inicial la mediana es de `r f.es(cu[["med"]])` cuotas (`r f.es(cu[["med"]] / 12, 1)` años equivalentes), con cuartiles de `r f.es(cu[["p25"]])` y `r f.es(cu[["p75"]])` y un máximo de `r f.es(cu[["max"]])` (`r f.es(cu[["max"]] / 12, 1)` años). No se convierten en dinero, recursos ni tasas de renuncia, y no intervienen en la proyección.
+
+**Probabilidades de decremento.** Para una cohorte de sexo $s$ y edad inicial $a$, en el año $t$ se usa la edad $x=a+t-1$. Sea $q'_x$ la probabilidad de muerte de la tabla de Costa Rica 2023 y $q'_r=0{,}03$ la de renuncia, cada una actuando por separado. Con fuerzas constantes dentro del año, $\mu_d=-\ln(1-q'_x)$ y $\mu_r=-\ln(1-q'_r)$, y con ambas causas actuando simultáneamente:
+
+$$p=e^{-(\mu_d+\mu_r)},\qquad q^{(d)}=\frac{\mu_d}{\mu_d+\mu_r}\,(1-p),\qquad q^{(r)}=\frac{\mu_r}{\mu_d+\mu_r}\,(1-p),$$
+
+con $p+q^{(d)}+q^{(r)}=1$. La matriz anual de transición entre los estados *Activo*, *Renuncia* y *Fallecimiento*, con las dos salidas absorbentes y sin reingresos, es:
+
+$$P_t=\begin{pmatrix} p & q^{(r)} & q^{(d)}\\ 0 & 1 & 0\\ 0 & 0 & 1\end{pmatrix}.$$
+
+Como $p$, $q^{(d)}$ y $q^{(r)}$ dependen de la edad, se construye una matriz distinta para cada cohorte y cada año, y el estado se actualiza como $\mathbf{n}_t=\mathbf{n}_{t-1}P_t$. La tabla siguiente muestra la matriz de un hombre de 45 años en el primer año.
+
+```{r}
+#| label: tbl-inciso-a2
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+ej <- rA4 %>% dplyr::filter(sexo == "M", edad0 == 45, anio == 1)
+
+data.frame(
+  `De \\ A` = c("Activo", "Renuncia", "Fallecimiento"),
+  Activo = c(f.es(ej$p, 5), "0", "0"),
+  Renuncia = c(f.es(ej$qr, 5), "1", "0"),
+  Fallecimiento = c(f.es(ej$qd, 5), "0", "1"),
+  check.names = FALSE
+) %>%
+  knitr::kable(
+    caption = "Matriz de transición anual de un hombre de 45 años (año 1)",
+    align = c("l", "c", "c", "c")
+  )
+```
+
+Cada cohorte se proyectó con estas matrices y los resultados se compararon con el cálculo directo mediante las probabilidades de decremento, $\ell_t=\ell_{t-1}\,p$, con salidas $\ell_{t-1}q^{(d)}$ y $\ell_{t-1}q^{(r)}$. Ambos métodos coinciden. La tabla siguiente agrega las cohortes y separa las **salidas anuales**, que son flujos del año, de las **salidas acumuladas**, que son existencias en los estados absorbentes. Los conteos esperados son fraccionarios.
+
+```{r}
+#| label: tbl-inciso-a3
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+rA5 %>%
+  transmute(
+    Año = anio,
+    `Act. inicio` = f.es(activos.inicio, 2),
+    `Fallec.` = f.es(fallecimientos.anuales, 2),
+    `Renunc.` = f.es(renuncias.anuales, 2),
+    `Act. final` = f.es(activos.fin, 2),
+    `Fallec. acum.` = f.es(fallecidos.acumulados, 2),
+    `Renunc. acum.` = f.es(renuncias.acumuladas, 2)
+  ) %>%
+  knitr::kable(
+    caption = "Población esperada por causa: salidas anuales y acumuladas (personas)",
+    align = c("l", rep("r", 6))
+  )
+```
+
+Los fallecimientos anuales aumentan de `r f.es(rA5$fallecimientos.anuales[1], 2)` a `r f.es(rA5$fallecimientos.anuales[5], 2)` aunque hay menos activos, porque la población envejece y $q^{(d)}$ crece con la edad. Las renuncias anuales disminuyen de `r f.es(rA5$renuncias.anuales[1], 2)` a `r f.es(rA5$renuncias.anuales[5], 2)`, pues se aplica una tasa constante a una población decreciente. Al cierre del año 5 permanecen `r f.es(rA5$activos.fin[5], 2)` activos (`r f.es(100 * rA5$activos.fin[5] / n0.rep, 1)` % de $N_0$) y se acumulan `r f.es(rA5$fallecidos.acumulados[5], 2)` fallecimientos y `r f.es(rA5$renuncias.acumuladas[5], 2)` renuncias, es decir, la renuncia explica `r f.es(100 * rA5$renuncias.acumuladas[5] / rA5$salidas.acumuladas.total[5], 1)` % de las salidas acumuladas.
+
+Las comprobaciones se cumplieron en todas las cohortes y años: el total inicial coincide con la suma por edad y sexo; las tres probabilidades suman uno; los activos iniciales de cada año se distribuyen exactamente entre fallecimientos, renuncias y activos finales; los activos iniciales de cada año coinciden con los finales del anterior, y $N_0$ es igual a los activos finales del año 5 más las salidas acumuladas (detalle en el anexo).
+
+## B. Varias vidas
+
+Como supuesto académico, los activos menores de 30 años no tienen cónyuge y los de 30 años o más tienen una pareja hipotética de sexo opuesto. Si $x$ es la edad inicial del activo, la edad inicial del cónyuge es $y=x-\delta(x)$ para un hombre y $y=x+\delta(x)$ para una mujer, con $\delta=0$ si $30\le x<35$, $\delta=3$ si $35\le x<55$ y $\delta=5$ si $x\ge 55$. La asignación y la diferencia de edad se mantienen fijas, de modo que al comenzar el año $t$ las edades son $x+t-1$ y $y+t-1$. La tabla siguiente resume los activos con y sin pareja y las exclusiones propias de este bloque.
+
+```{r}
+#| label: tbl-inciso-b1
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+rB1 %>%
+  transmute(
+    Sexo = c("Mujeres", "Hombres", "Total"),
+    Activos = f.es(activos),
+    `Sin pareja ($x<30$)` = f.es(sin.pareja),
+    `Con pareja ($x\\ge 30$)` = f.es(con.pareja),
+    `Excluidos de B` = f.es(excluidos.b),
+    `Pareja admisible` = f.es(con.pareja.admisible)
+  ) %>%
+  knitr::kable(
+    caption = "Activos con y sin pareja y exclusiones propias de B (personas)",
+    align = c("l", rep("r", 5))
+  )
+```
+
+No hay exclusiones propias de B: la mayor edad inicial de un cónyuge es `r max(rB2$edad.conyuge)` años, inferior al límite de 106, y las edades necesarias para completar los cinco años (hasta `r max(rB2$edad.activo, rB2$edad.conyuge) + 4`) existen en la tabla de mortalidad, por lo que no se extrapola. Los `r f.es(rB1$sin.pareja[3])` menores de 30 años no generan pagos en B, pero permanecen en A y C.
+
+Se usó solo mortalidad biológica, sin renuncia, y se supuso independencia entre los tiempos futuros de vida. Con $_tp_x$ y $_tp_y$ las probabilidades de que el activo y el cónyuge estén vivos al cierre del año $t$, los tres estatus son:
+
+$$_tp_{xy}={}_tp_x\,{}_tp_y,\qquad {}_tp_{\overline{xy}}={}_tp_x+{}_tp_y-{}_tp_{xy},\qquad {}_tp_{y|\bar x}={}_tp_y\,(1-{}_tp_x),$$
+
+para *ambos vivos*, *al menos uno vivo* (último sobreviviente) y *cónyuge vivo con el activo fallecido* (cónyuge sobreviviente). La tabla muestra las edades asignadas y estas probabilidades para edades seleccionadas; las probabilidades de todas las edades y años se exportan desde el programa y se incluyen en los anexos.
+
+```{r}
+#| label: tbl-inciso-b2
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+tabla_prob <- function(edades) {
+  rB3 %>%
+    dplyr::filter(edad.activo %in% edades, anio %in% c(1, 5)) %>%
+    dplyr::select(sexo, edad.activo, edad.conyuge, anio,
+                  p.ambos, p.alguno, p.conyuge.sob) %>%
+    tidyr::pivot_wider(names_from = anio,
+                       values_from = c(p.ambos, p.alguno, p.conyuge.sob)) %>%
+    dplyr::arrange(dplyr::desc(sexo), edad.activo) %>%
+    dplyr::transmute(
+      Sexo = ifelse(sexo == "M", "Hombre", "Mujer"),
+      `$x$` = edad.activo, `$y$` = edad.conyuge,
+      `Ambos (1)` = f.es(p.ambos_1, 4), `Ambos (5)` = f.es(p.ambos_5, 4),
+      `Alguno (1)` = f.es(p.alguno_1, 4), `Alguno (5)` = f.es(p.alguno_5, 4),
+      `Cónyuge (1)` = f.es(p.conyuge.sob_1, 4), `Cónyuge (5)` = f.es(p.conyuge.sob_5, 4)
+    )
+}
+
+tabla_prob(c(30, 40, 50, 60, 70, 80, 90)) %>%
+  knitr::kable(
+    caption = "Edad asignada del cónyuge y probabilidades por edad inicial y sexo del activo, al cierre del año $t$ indicado entre paréntesis",
+    align = c("l", rep("c", 8))
+  )
+```
+
+Cada renta temporal paga una unidad al cierre de cada año en que se cumple el estatus, con descuento anual efectivo del 4 % ($v=1/1{,}04$), de modo que su valor presente unitario es $\sum_{t=1}^{5}v^t\,{}_tp$, con ${}_tp$ la probabilidad del estatus correspondiente. Los valores presentes se agregan con las cantidades **iniciales** de activos con pareja admisible, sin aplicar de nuevo la proyección con renuncias.
+
+```{r}
+#| label: tbl-inciso-b3
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+data.frame(
+  Cobertura = c("Ambos vivos",
+                "Al menos uno vivo (último sobreviviente)",
+                "Cónyuge sobreviviente (cónyuge vivo, activo fallecido)"),
+  `VP agregado (u.m.)` = f.es(rB5$VP.agregado, 2),
+  `VP por activo con pareja (u.m.)` = f.es(rB5$VP.por.activo.con.pareja, 4),
+  check.names = FALSE
+) %>%
+  knitr::kable(
+    caption = "Valor presente agregado de las tres coberturas alternativas (pago unitario de 1 u.m. al cierre de cada año)",
+    align = c("l", "r", "r")
+  )
+```
+
+Las tres coberturas son **alternativas**: no se suman entre sí ni a los flujos del seguro colectivo. Para una pareja, el máximo posible sería la renta cierta de cinco años, `r f.es(a5.cierto, 4)`. La cobertura de *ambos vivos* alcanza `r f.es(100 * rB5$VP.por.activo.con.pareja[1] / a5.cierto, 1)` % de ese máximo, porque en cinco años es muy probable que ambos sigan vivos (`r f.es(rB7$ambos.vivos[1], 0)` parejas esperadas al cierre del año 1 y `r f.es(rB7$ambos.vivos[5], 0)` al cierre del año 5, de `r f.es(rB1$con.pareja.admisible[3])`). La de *al menos uno vivo* es mayor (`r f.es(100 * rB5$VP.por.activo.con.pareja[2] / a5.cierto, 1)` %) porque también paga cuando solo queda un sobreviviente.
+
+Conviene distinguir ambos conceptos. El **último sobreviviente** paga mientras viva al menos uno de los dos, sin importar cuál; incluye el estado en que ambos viven. El **cónyuge sobreviviente** paga solo si el cónyuge vive y el activo ya falleció, un estado excluyente de *ambos vivos* y contenido en el anterior. Por eso su valor es mucho menor (`r f.es(rB5$VP.por.activo.con.pareja[3], 4)` por activo con pareja): el número esperado de parejas en ese estado crece de `r f.es(rB7$conyuge.sobreviviente[1], 0)` en el año 1 a `r f.es(rB7$conyuge.sobreviviente[5], 0)` en el año 5, pero sigue siendo pequeño en un horizonte de cinco años. Se cumple que *al menos uno vivo* es igual a *ambos vivos* más *cónyuge sobreviviente* más el estado en que sobrevive solo el activo, cuyo VP agregado es `r f.es(rB5$VP.agregado[2] - rB5$VP.agregado[1] - rB5$VP.agregado[3], 2)` u.m. Como se parte de las cantidades iniciales sin aplicar renuncias, estos valores no reflejan la salida de contratos por renuncia y deben leerse como valoración de coberturas alternativas sobre la población inicial, no como flujos del seguro colectivo.
+
 
 ## C. Flujos, reservas suministradas y profit testing
 
-```{=typst}
-#show table: set text(size: 11pt)
-#show table: set par(justify: false)
-```
-
 ```{r}
-#| label: tbl-resultados-base
-#| tbl-cap: "Resultados anuales del profit testing (MM de u.m.)"
-#| tbl-cap-location: bottom
+#| label: tbl-inciso-c
 #| echo: false
+#| message: false
+#| warning: false
+#| results: asis
 
-tabla.resultados %>%
+tabla.resultados %>%  
+  transmute(
+    Año = anio,
+    `Resv. Inicial` = Reserva.t.1 / 1e6,
+    Primas = Primas.anual / 1e6,
+    Gastos = Gastos.anual / 1e6,
+    Comis. = Comisiones.anual / 1e6,
+    Ben. = Beneficios.anual / 1e6,
+    `Resv. Final` = Reserva.t / 1e6,
+    Resultado = Resultado.cartera / 1e6
+  ) %>%  
   mutate(
-    anio = as.character(anio),
-    across(-anio, ~ .x / 1e6)
-  ) %>%
+    across(
+      -Año,
+      \(x) format(round(x, 2),
+               big.mark = ".",
+               decimal.mark = ",")
+    ))%>%
   knitr::kable(
-    format = "pipe",
-    digits = 2,
-    align = c("c","r", "r", "r", "c", "c", "c", "c", "c"),
-    col.names = c(
-      "Año",
-      "Reserva inicial",
-      "Primas",
-      "Gastos",
-      "Comisiones",
-      "Fondos acum.",
-      "Beneficios",
-      "Reserva final",
-      "Resultado"
-    ),
-    format.args = list(
-      big.mark = "\u00A0",
-      decimal.mark = ",",
-      nsmall = 2
-    )
+    digits = 1,
+    caption = "Tabla anual de flujos, reservas y resultados cartera (MM u.m.)",
+    align = c("l","c","c","c","c","c","c","c","c")
   )
+  
 ```
 
 Para el **tercer año de proyección** se parte de los activos vigentes al inicio del año y de los supuestos establecidos para **primas, gastos, comisiones, mortalidad, rendimiento y reservas**. El resultado económico se calcula mediante la metodología de *profit testing*: 
@@ -184,18 +407,24 @@ $$\Pi_3 = 7305.074 − 4977.008 − 2302.563$$
 El valor obtenido **25,50 MM u.m** representa la utilidad económica esperada de la cartera durante el tercer año.
 
 ```{r}
-#| label: tbl-inciso-c1
-#| tbl-cap: "Resultado del producto (NPV en MM u.m.)"
+#| label: tbl-inciso-c2
 #| echo: false
 #| message: false
 #| warning: false
 #| results: asis
 
+tabla.flujos.descontados %>% 
+  knitr::kable(
+    digits = c(0, 4, 2, 2),
+    caption = "Flujos del NPV y margen (MM de u.m)",
+    align = rep("c", 4)
+  )
+
+
 tabla.indicador %>% 
   
 knitr::kable(
   col.names = c("Indicador", "Valor"),
-  format = "pipe",
   align = c("l", "c")
 )
 
@@ -216,8 +445,7 @@ La diferencia central es que los **recursos** no incorporan reservas, pues estas
 
 
 ```{r}
-#| label: tbl-c2
-#| tbl-cap: "Tabla anual de recursos y aportes (MM de u.m.)"
+#| label: tbl-inciso-c3
 #| echo: false
 #| message: false
 #| warning: false
@@ -231,9 +459,9 @@ tabla.recursos  %>%
       "Aporte",
       "$F_t$"
     ),
-    format = "pipe",
     digits = 2,
-    align = c("l","c","c","c")
+    align = c("l","c","c","c"),
+    caption = "Tabla anual de recursos y aportes (MM de u.m.)"
   )
 ```
 
@@ -242,7 +470,6 @@ tabla.recursos  %>%
 
 ```{r}
 #| label: tbl-inciso-d
-#| tbl-cap: "Comparación de NPV y recursos base/adverso (MM de u.m.)"
 #| echo: false
 #| message: false
 #| warning: false
@@ -255,7 +482,8 @@ tabla.recursos  %>%
 tabla.comp.adv %>% 
   knitr::kable(
     format = "pipe",
-    align = rep("c", 5)
+    align = rep("c", 5),
+    caption = "Tabla comparativa de NPV y recursos base/adverso (MM de u.m.)" 
   )
 
 
@@ -277,10 +505,6 @@ Los resultados muestran un **deterioro económico** en todos los años: el NPV d
 Ante los resultados, se recomienda **revisar la estructura de primas**, dado el NPV negativo en ambos escenarios; **controlar los gastos administrativos**, cuyo aumento deteriora la rentabilidad; y **revisar la estrategia de inversión** para reducir la exposición a caídas en los rendimientos.
 
 Asimismo, ante las necesidades de liquidez proyectadas, especialmente en escenarios adversos, se recomienda **planificar los aportes financieros** para evitar déficits de efectivo y evaluar la relación entre los recursos disponibles y las reservas, identificando posibles necesidades adicionales de respaldo. Estas medidas buscan mejorar la rentabilidad, controlar los costos y fortalecer la capacidad financiera de la cartera.
-
-```{=typst}
-#pagebreak()
-```
 
 ## E. Equity-linked y rentabilidad estocástica
 
@@ -307,7 +531,6 @@ Se considera *pérdida* cuando el NPV es negativo; el **CTE95** es la media de l
 
 ```{r}
 #| label: tbl-inciso-e
-#| tbl-cap: "Comparación de las dos garantías: resultados simulados en R."
 #| echo: false
 #| message: false
 #| warning: false
@@ -326,8 +549,7 @@ tabla_E_presentacion <- data.frame(
   check.names = FALSE
 )
 knitr::kable(tabla_E_presentacion,
-             format = "pipe"
-             )
+             caption = "Comparación de las dos garantías: resultados simulados en R.")
 ```
 
 ```{r}
@@ -355,248 +577,120 @@ El detalle anual de la trayectoria 1, las 1.000 observaciones de NPV y las verif
 
 **4. CSM, reserva y efectivo.** La **reserva suministrada** en C (por contrato vigente: 0, 40.000, 35.000, 25.000, 15.000 y 0 a lo largo de los cierres correspondientes) es un insumo técnico para el *profit testing*, **no** la CSM. El **efectivo disponible** se estudia aparte mediante recursos iniciales, rendimientos y posibles aportes para cubrir necesidades de liquidez. Liberar una reserva en un cálculo técnico no equivale a cobrar efectivo, un aporte de fondos no es utilidad y una CSM positiva no asegura liquidez. Por eso, rentabilidad, medición contable y suficiencia de recursos deben evaluarse por separado.
 
-```{=typst}
-#pagebreak()
-```
 
-# Evaluación del aumento de prima
+# Cálculo adicional de la ronda 1
 
-El incremento de la prima anual de 50 000 a 55 000 u.m. **mejora los indicadores económicos y financieros**. El **NPV** pasa de −12 912,86 a −10 772,98 MM u.m., el **margen** de −57,88 % a −43,90 %, el **saldo mínimo** antes de aportes de −1 591,75 a −468,03 MM u.m. y los **aportes totales disminuyen un 84,7 %**. Asimismo, la diferencia entre recursos y reservas del primer año mejora de −2 024,61 a −1 505,89 MM u.m.
+## 1:
 
-Dado que las comisiones representan el 5 % de las primas, el aumento de 5 000 u.m. por póliza eleva la comisión de 2 500 a 2 750 u.m., generando un **ingreso neto adicional de 4 750 u.m. por póliza**. Esto mejora los fondos acumulados y sus rendimientos al 5 %. En consecuencia, el resultado del tercer año aumenta de 25,50 a 504,11 MM u.m., mientras que los años 2, 4 y 5 pasan a resultados positivos. **El primer año continúa registrando pérdidas importantes** por los gastos de adquisición.
+El incremento de la prima anual de 50 000 a 55 000 u.m. **mejora los indicadores económicos y financieros de la cartera**. El **NPV** aumenta de −12 912,86 a −10 772,98 MM u.m., el **margen** tambien mejora debido a que pasamos de *perder un 57.9%* de las primas cobradas a *perder 43,9%*, el **saldo mínimo** antes de aportes mejora de −1 591,75 a −468,03 MM u.m. y los **aportes totales** disminuyen aproximadamente un 84,7 %. Asimismo, la **diferencia entre recursos y reservas** del primer año mejora de −2 024,61 a −1 505,89 MM u.m.
 
-## Limitaciones de mantener el supuesto de renuncia
+Por otro lado, las comisiones se calculan como el 5 % de las primas. Por ello, **cuando aumenta la prima, también aumenta la comisión**. La prima por póliza percibe un aumento de 5000 u.m. por póliza cobrada, por lo tanto la comisión aumenta de 2500 a 2750 u.m. por póliza, eso nos da un **aumento del ingreso neto** a la entidad de 4750 u.m. por póliza. Este incremento neto explica la **mejora de los fondos acumulados** y de los **resultados anuales**. Además, los fondos adicionales generan rendimientos del 5 %, aumentando su contribución al resultado. Es especialmente visible en el tercer año, donde el resultado positivo aumenta de aproximadamente 25,50 a 504,11 MM u.m. También los años 2, 4 y 5 pasan de resultados negativos a positivos. El primer año sigue mostrando una pérdida considerable por el gasto de adquisición.
 
-Mantener la renuncia del 3 % **supone que el aumento de prima no modifica el comportamiento de los asegurados**. Sin embargo, mayores renuncias reducirían las primas futuras, pero también los gastos y comisiones, además de modificar los beneficios esperados y las reservas. Por tanto, **el efecto neto sobre la rentabilidad y liquidez es incierto** y depende de las salidas adicionales y sus flujos asociados.
 
-## Recomendación: Adoptar la medida de manera condicionada
+## 2:
 
-El aumento de prima **mejora los recursos, reduce los aportes y eleva el NPV**, por lo que constituye una alternativa favorable. Sin embargo, **el NPV continúa siendo negativo** y existe incertidumbre sobre el comportamiento de las renuncias, lo que impide recomendar su adopción incondicional.
+El aumento de prima representa una **mejora sustancial**, principalmente en los recursos, pero es **insuficiente** para recomendar su **adopción incondicional**. El ajuste no resuelve completamente los problemas de la cartera, pues el **NPV permanece negativo**, todavía se **requieren aportes** en el quinto año y los **recursos del primer año** siguen siendo **inferiores a la reserva suministrada**. El aumento es favorable desde una perspectiva comparativa, pero no garantiza la rentabilidad económica ni la cobertura de reservas. Tampoco constituye, por sí mismo, una demostración de suficiencia actuarial o solvencia regulatoria.
 
-Antes de implementarlo, se recomienda **evaluar la sensibilidad de las renuncias ante cambios de prima**, mediante encuestas o registros históricos comparables, y **simular escenarios adversos** para cuantificar sus posibles impactos financieros.
+## 3:
 
-Posteriormente, se propone **aplicar el ajuste en grupos de asegurados con características similares**, manteniendo **criterios tarifarios uniformes para contratos equivalentes**. Se deberá **monitorear la renuncia observada frente al 3 % supuesto** y actualizar periódicamente las proyecciones de rentabilidad, recursos, NPV y aportes requeridos, para comprobar la efectividad del ajuste sin introducir diferencias tarifarias injustificadas.
+La principal limitación de mantener la renuncia del caso base es que se **asume ímplicitamente que los asegurados no modifican su comportamiento** ante el incremento de la prima. Cuando en un escenario realista el incremento de prima podría producir los siguientes efectos: **menores ingresos por primas**, una reducción del número de contratos disminuye las primas futuras; **menores gastos y comisiones** asociadas a los contratos que dejan de estar vigentes; **modificación de beneficios y reservas**, una menor población asegurada alteraría los beneficios esperados por fallecimiento y las reservas totales y **cambios en la rentabilidad y liquidez**, el efecto neto dependería de la magnitud de las renuncias y de los flujos asociados a los contratos que se pierden.
 
-```{=typst}
-#pagebreak()
-```
+## 4:
+
+## Recomendación: adoptar el ajuste de manera condicionada.
+
+El aumento de prima muestra beneficios importantes, especialmente en la **mejora de recursos**, **reducción de aportes** y **mejora del NPV**. Por ello, no se consideró descartable. Sin embargo, la **persistencia de un NPV negativo** e **incertidumbre** sobre las renuncias justifican condicionar su implementación.
+
+En primer lugar se recomienda antes de adoptar el ajuste **evaluar previamente la sensibilidad** de la cartera ante cambios en primas, mediante encuestas o información histórica comparable sobre casos reales de aumentos tarifarios y renuncias. Además de **proyectar escenarios catastófricos** y cuantificar impactos negativos.
+
+Posteriormente una vez evaluado el riesgo de sensibilidad, se propone **adoptar el ajuste de manera condicionada en grupos similares**, garantizando **criterios tarifarios uniformes** para contratos de características equivalentes. Como **indicador de seguimiento**, se propone **monitorear la tasa de renuncia** observada frente al 3 % supuesto, **actualizando las proyecciones** de rentabilidad y recursos ante desviaciones relevantes. Esto permitiría evaluar la efectividad del aumento sin introducir diferencias tarifarias injustificadas. Como seguimiento complementario, se sugiere **recalcular periódicamente el NPV y los aportes** requeridos con la experiencia real, para verificar que la mejora esperada se materialice.
+
 
 # Anexos
 
-## Flujos profit testing 
-
 ```{=typst}
-#figure(
-  align(center)[
-    #set text(size: 9pt)
-    #table(
-      columns: (0.5fr, 1.2fr, 1.2fr, 1fr, 1.2fr, 1.2fr),
-      stroke: none,
-      inset: (x: 3pt, y: 5pt),
-      align: (center, center, center, center, center, center),
-
-      table.hline(stroke: 0.8pt + black),
-
-      table.header(
-        ..(
-          [Año],
-          [Resultado \ cartera],
-          [Primas \ anuales],
-          [Factor de \ descuento],
-          [VP de \ flujos],
-          [VP de \ primas]
-        ).map(c => table.cell(align: center)[#strong(c)])
-      ),
-
-      table.hline(stroke: 0.5pt + black),
-
-      [1], [-4 754,72], [5 200,20], [0,962],
-      [-4 571,84], [5 200,20],
-
-      [2], [-145,86], [4 996,41], [0,925],
-      [-134,85], [4 804,24],
-
-      [3], [25,50], [4 798,08], [0,889],
-      [22,67], [4 436,09],
-
-      [4], [-308,79], [4 605,13], [0,855],
-      [-263,95], [4 093,94],
-
-      [5], [-200,25], [4 417,46], [0,822],
-      [-164,59], [3 776,07],
-
-      table.hline(stroke: 0.8pt + black),
-    )
-  ],
-  caption: [Detalle de los flujos descontados del escenario base
-            (montos en MM de u.m.)],
-  kind: table,
-) <tbl-detalle-npv>
+// Anexos: tablas largas pueden partirse entre páginas, con letra y relleno menores
+#show figure: set block(breakable: true)
+#set text(size: 9pt)
+#set table(inset: (x: 4pt, y: 3pt))
 ```
 
-## Escenario adverso: menor rendimiento y mayor gasto por póliza
-
-```{=typst}
-#figure(
-  align(center)[
-    #set text(size: 9pt)
-    #table(
-      columns: (0.5fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),
-      stroke: none,
-      inset: (x: 3pt, y: 5pt),
-      align: (center, right, right, right, right, right, right, right, right),
-
-      table.hline(stroke: 0.8pt + black),
-
-      table.header(
-        ..(
-          [Año],
-          [Reserva \ inicial],
-          [Primas \ anuales],
-          [Gastos \ anuales],
-          [Comisiones \ anuales],
-          [Fondos \ acumulados],
-          [Beneficios \ anuales],
-          [Reserva \ final],
-          [Resultado \ cartera]
-        ).map(c => table.cell(align: center)[#strong(c)])
-      ),
-
-      table.hline(stroke: 0.5pt + black),
-
-      [1], [0,00], [5 200,20], [1 144,04], [260,01],
-      [3 947,99], [4 852,75], [3 997,13], [-4 901,88],
-
-      [2], [3 997,13], [4 996,41], [1 099,21], [249,82],
-      [7 950,28], [4 918,86], [3 358,65], [-327,23],
-
-      [3], [3 358,65], [4 798,08], [1 055,58], [239,90],
-      [7 135,70], [4 977,01], [2 302,56], [-143,87],
-
-      [4], [2 302,56], [4 605,13], [1 013,13], [230,26],
-      [5 890,88], [5 027,77], [1 325,24], [-462,14],
-
-      [5], [1 325,24], [4 417,46], [971,84], [220,87],
-      [4 731,99], [5 070,50], [0,00], [-338,51],
-
-      table.hline(stroke: 0.8pt + black),
-    )
-  ],
-  caption: [Resultados anuales del profit testing del escenario adverso (MM de u.m.)],
-  kind: table,
-) <tbl-resultados-completos>
-```
-
-```{=typst}
-#figure(
-  align(center)[
-    #set text(size: 9pt)
-    #table(
-      columns: (0.5fr, 1.5fr, 1.5fr, 1.5fr),
-      stroke: none,
-      inset: (x: 3pt, y: 5pt),
-      align: (center, right, right, right),
-
-      table.hline(stroke: 0.8pt + black),
-
-      table.header(
-        [*Año*],
-        [*Recursos antes del aporte*],
-        [*Aporte*],
-        [*Recursos finales*],
-      ),
-
-      table.hline(stroke: 0.5pt + black),
-
-      [1], [1 799,35], [0,00], [1 799,35],
-      [2], [745,74], [0,00], [745,74],
-      [3], [-558,74], [558,74], [0,00],
-      [4], [-1 531,56], [1 531,56], [0,00],
-      [5], [-1 716,76], [1 716,76], [0,00],
-
-      table.hline(stroke: 0.8pt + black),
-    )
-  ],
-  caption: [Recursos y aportes del escenario adverso (MM de u.m.)],
-  kind: table,
-) <tbl-recursos-adverso>
-```
-
-```{=typst}
-#pagebreak()
-```
-
-## Cálculo adicional: aumento de prima
+## Anexo A. Comprobaciones y población inicial por edad y sexo
 
 ```{r}
-#| label: fig-res
-#| fig-width: 7
-#| fig-height: 3.5
-#| out-width: "85%"
-#| fig-cap: "Comparación de resultados anuales del profit testing."
+#| label: tbl-anexo-a1
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
 
-#Recursos antes y después aporte:
-grafico.comp.resultados
-
+data.frame(
+  Comprobación = c("$N_0$ coincide con la suma por edad y sexo",
+                   "$p+q^{(d)}+q^{(r)}=1$ en todas las cohortes y años",
+                   "Activos iniciales = fallecimientos + renuncias + activos finales (cada cohorte y año)",
+                   "Activos iniciales del año $t$ = activos finales del año $t-1$",
+                   "$N_0$ = activos finales del año 5 + fallecidos y renuncias acumulados",
+                   "El método matricial reproduce el cálculo directo (diferencia < $10^{-6}$)"),
+  Resultado = ifelse(rA6$resultado, "Cumple", "No cumple")
+) %>%
+  knitr::kable(caption = "Comprobaciones del inciso A", align = c("l", "c"))
 ```
 
 ```{r}
-#| label: fig-recs
-#| fig-width: 7
-#| fig-height: 3.5
-#| out-width: "85%"
-#| fig-cap: "Comparación de recursos antes y después de aportes, escenario base vs. adicional."
+#| label: tbl-anexo-a2
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
 
-#Recursos antes y después aporte:
-grafico.recursos.ad
+pob.edad <- data.frame(Edad = 0:max(rA3$edad0)) %>%
+  dplyr::left_join(tidyr::pivot_wider(rA3, names_from = sexo, values_from = N0,
+                                      values_fill = 0),
+                   by = c("Edad" = "edad0"))
+pob.edad[is.na(pob.edad)] <- 0
+pob.edad <- pob.edad[, c("Edad", "F", "M")]
+mitad <- ceiling(nrow(pob.edad) / 2)
+izq <- pob.edad[1:mitad, ]
+der <- pob.edad[(mitad + 1):nrow(pob.edad), ]
+der[nrow(izq), ] <- NA
+names(izq) <- c("e1", "f1", "m1"); names(der) <- c("e2", "f2", "m2")
+cbind(izq, der) %>%
+  dplyr::mutate(dplyr::across(dplyr::everything(),
+                              \(x) ifelse(is.na(x), "", f.es(x)))) %>%
+  knitr::kable(col.names = c("Edad", "Mujeres", "Hombres", "Edad", "Mujeres", "Hombres"),
+               caption = "Población inicial $N_0$ por edad y sexo (personas)",
+               align = rep("r", 6))
+```
 
+## Anexo B. Edades asignadas y probabilidades por edad y sexo
+
+```{r}
+#| label: tbl-anexo-b1
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
+
+tabla_prob(30:max(rB2$edad.activo)) %>%
+  knitr::kable(
+    caption = "Edad asignada del cónyuge y probabilidades para todas las edades iniciales con pareja, al cierre del año $t$ indicado entre paréntesis",
+    align = c("l", rep("c", 8))
+  )
 ```
 
 ```{r}
-#| label: fig-fond
-#| fig-width: 7
-#| fig-height: 3.5
-#| out-width: "85%"
-#| fig-cap: "Comparación de fondos acumulados y primas por año en cada escenario."
+#| label: tbl-anexo-b2
+#| echo: false
+#| message: false
+#| warning: false
+#| results: asis
 
-#Recursos antes y después aporte:
-grafico.comp.flujos.ad
-
+data.frame(
+  Comprobación = c("Al menos uno vivo = ambos + cónyuge sobreviviente + activo sobreviviente",
+                   "Al menos uno vivo = $_tp_x+{}_tp_y-{}_tp_{xy}$",
+                   "$_tp_{xy}\\le {}_tp_y\\le {}_tp_{\\overline{xy}}$",
+                   "Todas las probabilidades pertenecen a $[0,1]$"),
+  Resultado = ifelse(rB8$resultado, "Cumple", "No cumple")
+) %>%
+  knitr::kable(caption = "Comprobaciones del inciso B", align = c("l", "c"))
 ```
-
-
-
-
-
-# Contribuciones individuales
-
-**Nombre:** Jean Carlo Sanabria Martínez.
-
-**Tarea técnica:** Profit testing, recursos y comparación de escenarios adicional y adverso (*Inciso C*, *Inciso D* y sección *4. Cálculo adicional de la ronda 1* en la guía de trabajo).
-
-**Código:** 
-
-- `cod/Inciso_C.R`,
-
-- `cod/Inciso_D.R`,
-
-- `cos/Calculo_adicional.R`
-
-**Resultados:** Tablas en formato `.csv` en la carpetas:
-
-- `cod/Inciso_C_resultados`, 
-
-- `cod/Inciso_D_resultados`,
-
-- `cod/Adicional_resultados`
-
-**Declaración de uso de IA:** Se utilizó ChatGPT (OpenAI, 2026) como herramienta de apoyo para la revisión de la redacción, la aclaración de conceptos y la asistencia secundaria en la elaboración de código. Los resultados y contenidos generados fueron revisados y validados por el autor.
-
-
-
-
-# Referencias
-
-## Enlace a Repositorio
-<https://github.com/Jk0AC/Proyecto_grupal_CA0309.git>
-

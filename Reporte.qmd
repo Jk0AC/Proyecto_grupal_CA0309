@@ -919,6 +919,27 @@ grafico.comp.flujos.ad
 
 # Referencias
 
+```{=typst}
+#show link: set text(fill: blue) 
+```
+
+
+```{=typst}
+#block[
+      #set par(hanging-indent: 1.27cm, spacing: 0.65em)
+Bowers, N. L., Gerber, H. U., Hickman, J. C., Jones, D. A. y Nesbitt, C. J. Actuarial
+Mathematics. 2.a ed. Society of Actuaries, 1997. 
+
+
+Dickson, D. C. M., Hardy, M. R. y Waters, H. R. (2020). Actuarial Mathematics for Life Contingent Risks, 3.a ed.
+Cambridge University Press. 
+
+
+Hardy, M. R. (2003). Investment Guarantees: Modeling and Risk Management for Equity-Linked Life
+Insurance. Wiley. 
+]
+```
+
 ## Enlace a Repositorio
 <https://github.com/Jk0AC/Proyecto_grupal_CA0309.git>
 

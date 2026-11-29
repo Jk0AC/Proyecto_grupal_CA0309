@@ -45,7 +45,7 @@ header-includes:
     )[
       #grid(
         columns: (1fr, auto),
-        [CA-0309 Contingencia de Vida II],
+        [CA-0309 | Contingencia de Vida II],
         [#counter(page).display()]
            )
          ]
@@ -63,6 +63,10 @@ header-includes:
     )
     
     #set par(spacing: 1em)
+    
+crossref:
+  tbl-title: "Tabla"
+  tbl-prefix: "Tabla"
       
 execute:
   echo: false
@@ -339,37 +343,43 @@ Conviene distinguir ambos conceptos. El **último sobreviviente** paga mientras 
 
 ## C. Flujos, reservas suministradas y profit testing
 
-```{r}
-#| label: tbl-inciso-c
-#| echo: false
-#| message: false
-#| warning: false
-#| results: asis
+```{=typst}
+#show table: set text(size: 11pt)
+#show table: set par(justify: false)
+```
 
-tabla.resultados %>%  
-  transmute(
-    Año = anio,
-    `Resv. Inicial` = Reserva.t.1 / 1e6,
-    Primas = Primas.anual / 1e6,
-    Gastos = Gastos.anual / 1e6,
-    Comis. = Comisiones.anual / 1e6,
-    Ben. = Beneficios.anual / 1e6,
-    `Resv. Final` = Reserva.t / 1e6,
-    Resultado = Resultado.cartera / 1e6
-  ) %>%  
+```{r}
+#| label: tbl-resultados-base
+#| tbl-cap: "Resultados anuales del profit testing (MM de u.m.)"
+#| tbl-cap-location: bottom
+#| echo: false
+
+tabla.resultados %>%
   mutate(
-    across(
-      -Año,
-      \(x) format(round(x, 2),
-               big.mark = ".",
-               decimal.mark = ",")
-    ))%>%
+    anio = as.character(anio),
+    across(-anio, ~ .x / 1e6)
+  ) %>%
   knitr::kable(
-    digits = 1,
-    caption = "Tabla anual de flujos, reservas y resultados cartera (MM u.m.)",
-    align = c("l","c","c","c","c","c","c","c","c")
+    format = "pipe",
+    digits = 2,
+    align = c("c","r", "r", "r", "c", "c", "c", "c", "c"),
+    col.names = c(
+      "Año",
+      "Reserva inicial",
+      "Primas",
+      "Gastos",
+      "Comisiones",
+      "Fondos acum.",
+      "Beneficios",
+      "Reserva final",
+      "Resultado"
+    ),
+    format.args = list(
+      big.mark = "\u00A0",
+      decimal.mark = ",",
+      nsmall = 2
+    )
   )
-  
 ```
 
 Para el **tercer año de proyección** se parte de los activos vigentes al inicio del año y de los supuestos establecidos para **primas, gastos, comisiones, mortalidad, rendimiento y reservas**. El resultado económico se calcula mediante la metodología de *profit testing*: 
@@ -407,24 +417,18 @@ $$\Pi_3 = 7305.074 − 4977.008 − 2302.563$$
 El valor obtenido **25,50 MM u.m** representa la utilidad económica esperada de la cartera durante el tercer año.
 
 ```{r}
-#| label: tbl-inciso-c2
+#| label: tbl-inciso-c1
+#| tbl-cap: "Resultado del producto (NPV en MM u.m.)"
 #| echo: false
 #| message: false
 #| warning: false
 #| results: asis
 
-tabla.flujos.descontados %>% 
-  knitr::kable(
-    digits = c(0, 4, 2, 2),
-    caption = "Flujos del NPV y margen (MM de u.m)",
-    align = rep("c", 4)
-  )
-
-
 tabla.indicador %>% 
   
 knitr::kable(
   col.names = c("Indicador", "Valor"),
+  format = "pipe",
   align = c("l", "c")
 )
 
@@ -445,7 +449,8 @@ La diferencia central es que los **recursos** no incorporan reservas, pues estas
 
 
 ```{r}
-#| label: tbl-inciso-c3
+#| label: tbl-c2
+#| tbl-cap: "Tabla anual de recursos y aportes (MM de u.m.)"
 #| echo: false
 #| message: false
 #| warning: false
@@ -459,9 +464,9 @@ tabla.recursos  %>%
       "Aporte",
       "$F_t$"
     ),
+    format = "pipe",
     digits = 2,
-    align = c("l","c","c","c"),
-    caption = "Tabla anual de recursos y aportes (MM de u.m.)"
+    align = c("l","c","c","c")
   )
 ```
 
@@ -470,6 +475,7 @@ tabla.recursos  %>%
 
 ```{r}
 #| label: tbl-inciso-d
+#| tbl-cap: "Comparación de NPV y recursos base/adverso (MM de u.m.)"
 #| echo: false
 #| message: false
 #| warning: false
@@ -482,8 +488,7 @@ tabla.recursos  %>%
 tabla.comp.adv %>% 
   knitr::kable(
     format = "pipe",
-    align = rep("c", 5),
-    caption = "Tabla comparativa de NPV y recursos base/adverso (MM de u.m.)" 
+    align = rep("c", 5)
   )
 
 
@@ -505,6 +510,10 @@ Los resultados muestran un **deterioro económico** en todos los años: el NPV d
 Ante los resultados, se recomienda **revisar la estructura de primas**, dado el NPV negativo en ambos escenarios; **controlar los gastos administrativos**, cuyo aumento deteriora la rentabilidad; y **revisar la estrategia de inversión** para reducir la exposición a caídas en los rendimientos.
 
 Asimismo, ante las necesidades de liquidez proyectadas, especialmente en escenarios adversos, se recomienda **planificar los aportes financieros** para evitar déficits de efectivo y evaluar la relación entre los recursos disponibles y las reservas, identificando posibles necesidades adicionales de respaldo. Estas medidas buscan mejorar la rentabilidad, controlar los costos y fortalecer la capacidad financiera de la cartera.
+
+```{=typst}
+#pagebreak()
+```
 
 ## E. Equity-linked y rentabilidad estocástica
 
@@ -578,33 +587,31 @@ El detalle anual de la trayectoria 1, las 1.000 observaciones de NPV y las verif
 **4. CSM, reserva y efectivo.** La **reserva suministrada** en C (por contrato vigente: 0, 40.000, 35.000, 25.000, 15.000 y 0 a lo largo de los cierres correspondientes) es un insumo técnico para el *profit testing*, **no** la CSM. El **efectivo disponible** se estudia aparte mediante recursos iniciales, rendimientos y posibles aportes para cubrir necesidades de liquidez. Liberar una reserva en un cálculo técnico no equivale a cobrar efectivo, un aporte de fondos no es utilidad y una CSM positiva no asegura liquidez. Por eso, rentabilidad, medición contable y suficiencia de recursos deben evaluarse por separado.
 
 
-# Cálculo adicional de la ronda 1
+```{=typst}
+#pagebreak()
+```
 
-## 1:
+# Evaluación del aumento de prima
 
-El incremento de la prima anual de 50 000 a 55 000 u.m. **mejora los indicadores económicos y financieros de la cartera**. El **NPV** aumenta de −12 912,86 a −10 772,98 MM u.m., el **margen** tambien mejora debido a que pasamos de *perder un 57.9%* de las primas cobradas a *perder 43,9%*, el **saldo mínimo** antes de aportes mejora de −1 591,75 a −468,03 MM u.m. y los **aportes totales** disminuyen aproximadamente un 84,7 %. Asimismo, la **diferencia entre recursos y reservas** del primer año mejora de −2 024,61 a −1 505,89 MM u.m.
+El incremento de la prima anual de 50 000 a 55 000 u.m. **mejora los indicadores económicos y financieros**. El **NPV** pasa de −12 912,86 a −10 772,98 MM u.m., el **margen** de −57,88 % a −43,90 %, el **saldo mínimo** antes de aportes de −1 591,75 a −468,03 MM u.m. y los **aportes totales disminuyen un 84,7 %**. Asimismo, la diferencia entre recursos y reservas del primer año mejora de −2 024,61 a −1 505,89 MM u.m.
 
-Por otro lado, las comisiones se calculan como el 5 % de las primas. Por ello, **cuando aumenta la prima, también aumenta la comisión**. La prima por póliza percibe un aumento de 5000 u.m. por póliza cobrada, por lo tanto la comisión aumenta de 2500 a 2750 u.m. por póliza, eso nos da un **aumento del ingreso neto** a la entidad de 4750 u.m. por póliza. Este incremento neto explica la **mejora de los fondos acumulados** y de los **resultados anuales**. Además, los fondos adicionales generan rendimientos del 5 %, aumentando su contribución al resultado. Es especialmente visible en el tercer año, donde el resultado positivo aumenta de aproximadamente 25,50 a 504,11 MM u.m. También los años 2, 4 y 5 pasan de resultados negativos a positivos. El primer año sigue mostrando una pérdida considerable por el gasto de adquisición.
+Dado que las comisiones representan el 5 % de las primas, el aumento de 5 000 u.m. por póliza eleva la comisión de 2 500 a 2 750 u.m., generando un **ingreso neto adicional de 4 750 u.m. por póliza**. Esto mejora los fondos acumulados y sus rendimientos al 5 %. En consecuencia, el resultado del tercer año aumenta de 25,50 a 504,11 MM u.m., mientras que los años 2, 4 y 5 pasan a resultados positivos. **El primer año continúa registrando pérdidas importantes** por los gastos de adquisición.
 
+## Limitaciones de mantener el supuesto de renuncia
 
-## 2:
+Mantener la renuncia del 3 % **supone que el aumento de prima no modifica el comportamiento de los asegurados**. Sin embargo, mayores renuncias reducirían las primas futuras, pero también los gastos y comisiones, además de modificar los beneficios esperados y las reservas. Por tanto, **el efecto neto sobre la rentabilidad y liquidez es incierto** y depende de las salidas adicionales y sus flujos asociados.
 
-El aumento de prima representa una **mejora sustancial**, principalmente en los recursos, pero es **insuficiente** para recomendar su **adopción incondicional**. El ajuste no resuelve completamente los problemas de la cartera, pues el **NPV permanece negativo**, todavía se **requieren aportes** en el quinto año y los **recursos del primer año** siguen siendo **inferiores a la reserva suministrada**. El aumento es favorable desde una perspectiva comparativa, pero no garantiza la rentabilidad económica ni la cobertura de reservas. Tampoco constituye, por sí mismo, una demostración de suficiencia actuarial o solvencia regulatoria.
+## Recomendación: Adoptar la medida de manera condicionada
 
-## 3:
+El aumento de prima **mejora los recursos, reduce los aportes y eleva el NPV**, por lo que constituye una alternativa favorable. Sin embargo, **el NPV continúa siendo negativo** y existe incertidumbre sobre el comportamiento de las renuncias, lo que impide recomendar su adopción incondicional.
 
-La principal limitación de mantener la renuncia del caso base es que se **asume ímplicitamente que los asegurados no modifican su comportamiento** ante el incremento de la prima. Cuando en un escenario realista el incremento de prima podría producir los siguientes efectos: **menores ingresos por primas**, una reducción del número de contratos disminuye las primas futuras; **menores gastos y comisiones** asociadas a los contratos que dejan de estar vigentes; **modificación de beneficios y reservas**, una menor población asegurada alteraría los beneficios esperados por fallecimiento y las reservas totales y **cambios en la rentabilidad y liquidez**, el efecto neto dependería de la magnitud de las renuncias y de los flujos asociados a los contratos que se pierden.
+Antes de implementarlo, se recomienda **evaluar la sensibilidad de las renuncias ante cambios de prima**, mediante encuestas o registros históricos comparables, y **simular escenarios adversos** para cuantificar sus posibles impactos financieros.
 
-## 4:
+Posteriormente, se propone **aplicar el ajuste en grupos de asegurados con características similares**, manteniendo **criterios tarifarios uniformes para contratos equivalentes**. Se deberá **monitorear la renuncia observada frente al 3 % supuesto** y actualizar periódicamente las proyecciones de rentabilidad, recursos, NPV y aportes requeridos, para comprobar la efectividad del ajuste sin introducir diferencias tarifarias injustificadas.
 
-## Recomendación: adoptar el ajuste de manera condicionada.
-
-El aumento de prima muestra beneficios importantes, especialmente en la **mejora de recursos**, **reducción de aportes** y **mejora del NPV**. Por ello, no se consideró descartable. Sin embargo, la **persistencia de un NPV negativo** e **incertidumbre** sobre las renuncias justifican condicionar su implementación.
-
-En primer lugar se recomienda antes de adoptar el ajuste **evaluar previamente la sensibilidad** de la cartera ante cambios en primas, mediante encuestas o información histórica comparable sobre casos reales de aumentos tarifarios y renuncias. Además de **proyectar escenarios catastófricos** y cuantificar impactos negativos.
-
-Posteriormente una vez evaluado el riesgo de sensibilidad, se propone **adoptar el ajuste de manera condicionada en grupos similares**, garantizando **criterios tarifarios uniformes** para contratos de características equivalentes. Como **indicador de seguimiento**, se propone **monitorear la tasa de renuncia** observada frente al 3 % supuesto, **actualizando las proyecciones** de rentabilidad y recursos ante desviaciones relevantes. Esto permitiría evaluar la efectividad del aumento sin introducir diferencias tarifarias injustificadas. Como seguimiento complementario, se sugiere **recalcular periódicamente el NPV y los aportes** requeridos con la experiencia real, para verificar que la mejora esperada se materialice.
-
+```{=typst}
+#pagebreak()
+```
 
 # Anexos
 
@@ -694,3 +701,230 @@ data.frame(
 ) %>%
   knitr::kable(caption = "Comprobaciones del inciso B", align = c("l", "c"))
 ```
+
+## Flujos profit testing 
+
+```{=typst}
+#figure(
+  align(center)[
+    #set text(size: 9pt)
+    #table(
+      columns: (0.5fr, 1.2fr, 1.2fr, 1fr, 1.2fr, 1.2fr),
+      stroke: none,
+      inset: (x: 3pt, y: 5pt),
+      align: (center, center, center, center, center, center),
+
+      table.hline(stroke: 0.8pt + black),
+
+      table.header(
+        ..(
+          [Año],
+          [Resultado \ cartera],
+          [Primas \ anuales],
+          [Factor de \ descuento],
+          [VP de \ flujos],
+          [VP de \ primas]
+        ).map(c => table.cell(align: center)[#strong(c)])
+      ),
+
+      table.hline(stroke: 0.5pt + black),
+
+      [1], [-4 754,72], [5 200,20], [0,962],
+      [-4 571,84], [5 200,20],
+
+      [2], [-145,86], [4 996,41], [0,925],
+      [-134,85], [4 804,24],
+
+      [3], [25,50], [4 798,08], [0,889],
+      [22,67], [4 436,09],
+
+      [4], [-308,79], [4 605,13], [0,855],
+      [-263,95], [4 093,94],
+
+      [5], [-200,25], [4 417,46], [0,822],
+      [-164,59], [3 776,07],
+
+      table.hline(stroke: 0.8pt + black),
+    )
+  ],
+  caption: [Detalle de los flujos descontados del escenario base
+            (montos en MM de u.m.)],
+  kind: table,
+) <tbl-detalle-npv>
+```
+
+## Escenario adverso: menor rendimiento y mayor gasto por póliza
+
+```{=typst}
+#figure(
+  align(center)[
+    #set text(size: 9pt)
+    #table(
+      columns: (0.5fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),
+      stroke: none,
+      inset: (x: 3pt, y: 5pt),
+      align: (center, right, right, right, right, right, right, right, right),
+
+      table.hline(stroke: 0.8pt + black),
+
+      table.header(
+        ..(
+          [Año],
+          [Reserva \ inicial],
+          [Primas \ anuales],
+          [Gastos \ anuales],
+          [Comisiones \ anuales],
+          [Fondos \ acumulados],
+          [Beneficios \ anuales],
+          [Reserva \ final],
+          [Resultado \ cartera]
+        ).map(c => table.cell(align: center)[#strong(c)])
+      ),
+
+      table.hline(stroke: 0.5pt + black),
+
+      [1], [0,00], [5 200,20], [1 144,04], [260,01],
+      [3 947,99], [4 852,75], [3 997,13], [-4 901,88],
+
+      [2], [3 997,13], [4 996,41], [1 099,21], [249,82],
+      [7 950,28], [4 918,86], [3 358,65], [-327,23],
+
+      [3], [3 358,65], [4 798,08], [1 055,58], [239,90],
+      [7 135,70], [4 977,01], [2 302,56], [-143,87],
+
+      [4], [2 302,56], [4 605,13], [1 013,13], [230,26],
+      [5 890,88], [5 027,77], [1 325,24], [-462,14],
+
+      [5], [1 325,24], [4 417,46], [971,84], [220,87],
+      [4 731,99], [5 070,50], [0,00], [-338,51],
+
+      table.hline(stroke: 0.8pt + black),
+    )
+  ],
+  caption: [Resultados anuales del profit testing del escenario adverso (MM de u.m.)],
+  kind: table,
+) <tbl-resultados-completos>
+```
+
+```{=typst}
+#figure(
+  align(center)[
+    #set text(size: 9pt)
+    #table(
+      columns: (0.5fr, 1.5fr, 1.5fr, 1.5fr),
+      stroke: none,
+      inset: (x: 3pt, y: 5pt),
+      align: (center, right, right, right),
+
+      table.hline(stroke: 0.8pt + black),
+
+      table.header(
+        [*Año*],
+        [*Recursos antes del aporte*],
+        [*Aporte*],
+        [*Recursos finales*],
+      ),
+
+      table.hline(stroke: 0.5pt + black),
+
+      [1], [1 799,35], [0,00], [1 799,35],
+      [2], [745,74], [0,00], [745,74],
+      [3], [-558,74], [558,74], [0,00],
+      [4], [-1 531,56], [1 531,56], [0,00],
+      [5], [-1 716,76], [1 716,76], [0,00],
+
+      table.hline(stroke: 0.8pt + black),
+    )
+  ],
+  caption: [Recursos y aportes del escenario adverso (MM de u.m.)],
+  kind: table,
+) <tbl-recursos-adverso>
+```
+
+```{=typst}
+#pagebreak()
+```
+
+## Cálculo adicional: aumento de prima
+
+```{r}
+#| label: fig-res
+#| fig-width: 7
+#| fig-height: 3.5
+#| out-width: "85%"
+#| fig-cap: "Comparación de resultados anuales del profit testing."
+
+#Recursos antes y después aporte:
+grafico.comp.resultados
+
+```
+
+```{r}
+#| label: fig-recs
+#| fig-width: 7
+#| fig-height: 3.5
+#| out-width: "85%"
+#| fig-cap: "Comparación de recursos antes y después de aportes, escenario base vs. adicional."
+
+#Recursos antes y después aporte:
+grafico.recursos.ad
+
+```
+
+```{r}
+#| label: fig-fond
+#| fig-width: 7
+#| fig-height: 3.5
+#| out-width: "85%"
+#| fig-cap: "Comparación de fondos acumulados y primas por año en cada escenario."
+
+#Recursos antes y después aporte:
+grafico.comp.flujos.ad
+
+```
+
+
+```{=typst}
+#pagebreak()
+```
+
+
+# Contribuciones individuales
+
+**Nombre:** Jean Carlo Sanabria Martínez.
+
+**Tarea técnica:** Profit testing, recursos y comparación de escenarios adicional y adverso (*Inciso C*, *Inciso D* y sección *4. Cálculo adicional de la ronda 1* en la guía de trabajo).
+
+**Código:** 
+
+- `cod/Inciso_C.R`,
+
+- `cod/Inciso_D.R`,
+
+- `cos/Calculo_adicional.R`
+
+**Resultados:** Tablas en formato `.csv` en la carpetas:
+
+- `cod/Inciso_C_resultados`, 
+
+- `cod/Inciso_D_resultados`,
+
+- `cod/Adicional_resultados`
+
+**Declaración de uso de IA:** Se utilizó ChatGPT (OpenAI, 2026) como herramienta de apoyo para la revisión de la redacción, la aclaración de conceptos y la asistencia secundaria en la elaboración de código. Los resultados y contenidos generados fueron revisados y validados por el autor.
+
+
+
+
+
+# Referencias
+
+## Enlace a Repositorio
+<https://github.com/Jk0AC/Proyecto_grupal_CA0309.git>
+
+
+
+
+
+
+

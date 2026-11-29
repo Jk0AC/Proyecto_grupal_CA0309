@@ -1,4 +1,3 @@
-
 ---
 title: "Proyecto final"
 
@@ -111,7 +110,6 @@ source("cod/Inciso_E.R")%>% capture.output() %>% invisible
 
 ```
 
-
 ```{r}
 #| include: false
 # Resultados exportados por cod/Inciso_A.R y cod/Inciso_B.R
@@ -152,7 +150,14 @@ cu  <- c(p25 = unname(quantile(cuo, 0.25)), med = median(cuo),
 
 ## A. Población, decrementos y multiestado
 
-La proyección parte de la hoja *Activos* (`r f.es(n.reg)` registros), que representa un solo momento. Las edades se calculan en años cumplidos con la fecha de nacimiento y el 31/12/2025, fecha de referencia supuesta. Las hojas *Fallecidos* e *Inactivos* se usaron solo para revisar calidad: ningún identificador de *Activos* aparece en ellas, por lo que no se eliminó ningún activo por ese cruce. Cada registro excluido recibe un único motivo, asignado por orden de prioridad, de modo que los conteos no se duplican y concilian con la población inicial $N_0$.
+La proyección parte de la hoja *Activos* (`r f.es(n.reg)` registros),
+que representa un solo momento. Las edades se calculan en años cumplidos
+con la fecha de nacimiento y el 31/12/2025, fecha de referencia
+supuesta. Las hojas *Fallecidos* e *Inactivos* se usaron solo para
+revisar calidad: ningún identificador de *Activos* aparece en ellas, por
+lo que no se eliminó ningún activo por ese cruce. Cada registro excluido
+recibe un único motivo, asignado por orden de prioridad, de modo que los
+conteos no se duplican y concilian con la población inicial $N_0$.
 
 ```{r}
 #| label: tbl-inciso-a1
@@ -184,19 +189,42 @@ data.frame(
   )
 ```
 
-Los criterios se traslapan solo en parte: de los `r n.sexo.inv` registros sin sexo utilizable, `r n.sexo.inv - ex[["sexo"]]` ya estaban excluidos por carecer de nacimiento válido, y solo `r ex[["sexo"]]` se excluye por este motivo. La población inicial es $N_0=$ `r f.es(n0.rep)`, de los cuales `r f.es(n0.sexo[["F"]])` son mujeres y `r f.es(n0.sexo[["M"]])` hombres, y coincide con la suma de las cohortes por edad y sexo.
+Los criterios se traslapan solo en parte: de los `r n.sexo.inv`
+registros sin sexo utilizable, `r n.sexo.inv - ex[["sexo"]]` ya estaban
+excluidos por carecer de nacimiento válido, y solo `r ex[["sexo"]]` se
+excluye por este motivo. La población inicial es $N_0=$
+`r f.es(n0.rep)`, de los cuales `r f.es(n0.sexo[["F"]])` son mujeres y
+`r f.es(n0.sexo[["M"]])` hombres, y coincide con la suma de las cohortes
+por edad y sexo.
 
-La variable *Cuotas Fondo Mutual* registra cantidades de cuotas mensuales ya pagadas; $n/12$ expresa años equivalentes de aportación, sin demostrar afiliación continua. En la población inicial la mediana es de `r f.es(cu[["med"]])` cuotas (`r f.es(cu[["med"]] / 12, 1)` años equivalentes), con cuartiles de `r f.es(cu[["p25"]])` y `r f.es(cu[["p75"]])` y un máximo de `r f.es(cu[["max"]])` (`r f.es(cu[["max"]] / 12, 1)` años). No se convierten en dinero, recursos ni tasas de renuncia, y no intervienen en la proyección.
+La variable *Cuotas Fondo Mutual* registra cantidades de cuotas
+mensuales ya pagadas; $n/12$ expresa años equivalentes de aportación,
+sin demostrar afiliación continua. En la población inicial la mediana es
+de `r f.es(cu[["med"]])` cuotas (`r f.es(cu[["med"]] / 12, 1)` años
+equivalentes), con cuartiles de `r f.es(cu[["p25"]])` y
+`r f.es(cu[["p75"]])` y un máximo de `r f.es(cu[["max"]])`
+(`r f.es(cu[["max"]] / 12, 1)` años). No se convierten en dinero,
+recursos ni tasas de renuncia, y no intervienen en la proyección.
 
-**Probabilidades de decremento.** Para una cohorte de sexo $s$ y edad inicial $a$, en el año $t$ se usa la edad $x=a+t-1$. Sea $q'_x$ la probabilidad de muerte de la tabla de Costa Rica 2023 y $q'_r=0{,}03$ la de renuncia, cada una actuando por separado. Con fuerzas constantes dentro del año, $\mu_d=-\ln(1-q'_x)$ y $\mu_r=-\ln(1-q'_r)$, y con ambas causas actuando simultáneamente:
+**Probabilidades de decremento.** Para una cohorte de sexo $s$ y edad
+inicial $a$, en el año $t$ se usa la edad $x=a+t-1$. Sea $q'_x$ la
+probabilidad de muerte de la tabla de Costa Rica 2023 y $q'_r=0{,}03$ la
+de renuncia, cada una actuando por separado. Con fuerzas constantes
+dentro del año, $\mu_d=-\ln(1-q'_x)$ y $\mu_r=-\ln(1-q'_r)$, y con ambas
+causas actuando simultáneamente:
 
 $$p=e^{-(\mu_d+\mu_r)},\qquad q^{(d)}=\frac{\mu_d}{\mu_d+\mu_r}\,(1-p),\qquad q^{(r)}=\frac{\mu_r}{\mu_d+\mu_r}\,(1-p),$$
 
-con $p+q^{(d)}+q^{(r)}=1$. La matriz anual de transición entre los estados *Activo*, *Renuncia* y *Fallecimiento*, con las dos salidas absorbentes y sin reingresos, es:
+con $p+q^{(d)}+q^{(r)}=1$. La matriz anual de transición entre los
+estados *Activo*, *Renuncia* y *Fallecimiento*, con las dos salidas
+absorbentes y sin reingresos, es:
 
 $$P_t=\begin{pmatrix} p & q^{(r)} & q^{(d)}\\ 0 & 1 & 0\\ 0 & 0 & 1\end{pmatrix}.$$
 
-Como $p$, $q^{(d)}$ y $q^{(r)}$ dependen de la edad, se construye una matriz distinta para cada cohorte y cada año, y el estado se actualiza como $\mathbf{n}_t=\mathbf{n}_{t-1}P_t$. La tabla siguiente muestra la matriz de un hombre de 45 años en el primer año.
+Como $p$, $q^{(d)}$ y $q^{(r)}$ dependen de la edad, se construye una
+matriz distinta para cada cohorte y cada año, y el estado se actualiza
+como $\mathbf{n}_t=\mathbf{n}_{t-1}P_t$. La tabla siguiente muestra la
+matriz de un hombre de 45 años en el primer año.
 
 ```{r}
 #| label: tbl-inciso-a2
@@ -220,7 +248,13 @@ data.frame(
   )
 ```
 
-Cada cohorte se proyectó con estas matrices y los resultados se compararon con el cálculo directo mediante las probabilidades de decremento, $\ell_t=\ell_{t-1}\,p$, con salidas $\ell_{t-1}q^{(d)}$ y $\ell_{t-1}q^{(r)}$. Ambos métodos coinciden. La tabla siguiente agrega las cohortes y separa las **salidas anuales**, que son flujos del año, de las **salidas acumuladas**, que son existencias en los estados absorbentes. Los conteos esperados son fraccionarios.
+Cada cohorte se proyectó con estas matrices y los resultados se
+compararon con el cálculo directo mediante las probabilidades de
+decremento, $\ell_t=\ell_{t-1}\,p$, con salidas $\ell_{t-1}q^{(d)}$ y
+$\ell_{t-1}q^{(r)}$. Ambos métodos coinciden. La tabla siguiente agrega
+las cohortes y separa las **salidas anuales**, que son flujos del año,
+de las **salidas acumuladas**, que son existencias en los estados
+absorbentes. Los conteos esperados son fraccionarios.
 
 ```{r}
 #| label: tbl-inciso-a3
@@ -245,13 +279,40 @@ rA5 %>%
   )
 ```
 
-Los fallecimientos anuales aumentan de `r f.es(rA5$fallecimientos.anuales[1], 2)` a `r f.es(rA5$fallecimientos.anuales[5], 2)` aunque hay menos activos, porque la población envejece y $q^{(d)}$ crece con la edad. Las renuncias anuales disminuyen de `r f.es(rA5$renuncias.anuales[1], 2)` a `r f.es(rA5$renuncias.anuales[5], 2)`, pues se aplica una tasa constante a una población decreciente. Al cierre del año 5 permanecen `r f.es(rA5$activos.fin[5], 2)` activos (`r f.es(100 * rA5$activos.fin[5] / n0.rep, 1)` % de $N_0$) y se acumulan `r f.es(rA5$fallecidos.acumulados[5], 2)` fallecimientos y `r f.es(rA5$renuncias.acumuladas[5], 2)` renuncias, es decir, la renuncia explica `r f.es(100 * rA5$renuncias.acumuladas[5] / rA5$salidas.acumuladas.total[5], 1)` % de las salidas acumuladas.
+Los fallecimientos anuales aumentan de
+`r f.es(rA5$fallecimientos.anuales[1], 2)` a
+`r f.es(rA5$fallecimientos.anuales[5], 2)` aunque hay menos activos,
+porque la población envejece y $q^{(d)}$ crece con la edad. Las
+renuncias anuales disminuyen de `r f.es(rA5$renuncias.anuales[1], 2)` a
+`r f.es(rA5$renuncias.anuales[5], 2)`, pues se aplica una tasa constante
+a una población decreciente. Al cierre del año 5 permanecen
+`r f.es(rA5$activos.fin[5], 2)` activos
+(`r f.es(100 * rA5$activos.fin[5] / n0.rep, 1)` % de $N_0$) y se
+acumulan `r f.es(rA5$fallecidos.acumulados[5], 2)` fallecimientos y
+`r f.es(rA5$renuncias.acumuladas[5], 2)` renuncias, es decir, la
+renuncia explica
+`r f.es(100 * rA5$renuncias.acumuladas[5] / rA5$salidas.acumuladas.total[5], 1)`
+% de las salidas acumuladas.
 
-Las comprobaciones se cumplieron en todas las cohortes y años: el total inicial coincide con la suma por edad y sexo; las tres probabilidades suman uno; los activos iniciales de cada año se distribuyen exactamente entre fallecimientos, renuncias y activos finales; los activos iniciales de cada año coinciden con los finales del anterior, y $N_0$ es igual a los activos finales del año 5 más las salidas acumuladas (detalle en el anexo).
+Las comprobaciones se cumplieron en todas las cohortes y años: el total
+inicial coincide con la suma por edad y sexo; las tres probabilidades
+suman uno; los activos iniciales de cada año se distribuyen exactamente
+entre fallecimientos, renuncias y activos finales; los activos iniciales
+de cada año coinciden con los finales del anterior, y $N_0$ es igual a
+los activos finales del año 5 más las salidas acumuladas (detalle en el
+anexo).
 
 ## B. Varias vidas
 
-Como supuesto académico, los activos menores de 30 años no tienen cónyuge y los de 30 años o más tienen una pareja hipotética de sexo opuesto. Si $x$ es la edad inicial del activo, la edad inicial del cónyuge es $y=x-\delta(x)$ para un hombre y $y=x+\delta(x)$ para una mujer, con $\delta=0$ si $30\le x<35$, $\delta=3$ si $35\le x<55$ y $\delta=5$ si $x\ge 55$. La asignación y la diferencia de edad se mantienen fijas, de modo que al comenzar el año $t$ las edades son $x+t-1$ y $y+t-1$. La tabla siguiente resume los activos con y sin pareja y las exclusiones propias de este bloque.
+Como supuesto académico, los activos menores de 30 años no tienen
+cónyuge y los de 30 años o más tienen una pareja hipotética de sexo
+opuesto. Si $x$ es la edad inicial del activo, la edad inicial del
+cónyuge es $y=x-\delta(x)$ para un hombre y $y=x+\delta(x)$ para una
+mujer, con $\delta=0$ si $30\le x<35$, $\delta=3$ si $35\le x<55$ y
+$\delta=5$ si $x\ge 55$. La asignación y la diferencia de edad se
+mantienen fijas, de modo que al comenzar el año $t$ las edades son
+$x+t-1$ y $y+t-1$. La tabla siguiente resume los activos con y sin
+pareja y las exclusiones propias de este bloque.
 
 ```{r}
 #| label: tbl-inciso-b1
@@ -275,13 +336,25 @@ rB1 %>%
   )
 ```
 
-No hay exclusiones propias de B: la mayor edad inicial de un cónyuge es `r max(rB2$edad.conyuge)` años, inferior al límite de 106, y las edades necesarias para completar los cinco años (hasta `r max(rB2$edad.activo, rB2$edad.conyuge) + 4`) existen en la tabla de mortalidad, por lo que no se extrapola. Los `r f.es(rB1$sin.pareja[3])` menores de 30 años no generan pagos en B, pero permanecen en A y C.
+No hay exclusiones propias de B: la mayor edad inicial de un cónyuge es
+`r max(rB2$edad.conyuge)` años, inferior al límite de 106, y las edades
+necesarias para completar los cinco años (hasta
+`r max(rB2$edad.activo, rB2$edad.conyuge) + 4`) existen en la tabla de
+mortalidad, por lo que no se extrapola. Los `r f.es(rB1$sin.pareja[3])`
+menores de 30 años no generan pagos en B, pero permanecen en A y C.
 
-Se usó solo mortalidad biológica, sin renuncia, y se supuso independencia entre los tiempos futuros de vida. Con $_tp_x$ y $_tp_y$ las probabilidades de que el activo y el cónyuge estén vivos al cierre del año $t$, los tres estatus son:
+Se usó solo mortalidad biológica, sin renuncia, y se supuso
+independencia entre los tiempos futuros de vida. Con $_tp_x$ y $_tp_y$
+las probabilidades de que el activo y el cónyuge estén vivos al cierre
+del año $t$, los tres estatus son:
 
 $$_tp_{xy}={}_tp_x\,{}_tp_y,\qquad {}_tp_{\overline{xy}}={}_tp_x+{}_tp_y-{}_tp_{xy},\qquad {}_tp_{y|\bar x}={}_tp_y\,(1-{}_tp_x),$$
 
-para *ambos vivos*, *al menos uno vivo* (último sobreviviente) y *cónyuge vivo con el activo fallecido* (cónyuge sobreviviente). La tabla muestra las edades asignadas y estas probabilidades para edades seleccionadas; las probabilidades de todas las edades y años se exportan desde el programa y se incluyen en los anexos.
+para *ambos vivos*, *al menos uno vivo* (último sobreviviente) y
+*cónyuge vivo con el activo fallecido* (cónyuge sobreviviente). La tabla
+muestra las edades asignadas y estas probabilidades para edades
+seleccionadas; las probabilidades de todas las edades y años se exportan
+desde el programa y se incluyen en los anexos.
 
 ```{r}
 #| label: tbl-inciso-b2
@@ -314,7 +387,12 @@ tabla_prob(c(30, 40, 50, 60, 70, 80, 90)) %>%
   )
 ```
 
-Cada renta temporal paga una unidad al cierre de cada año en que se cumple el estatus, con descuento anual efectivo del 4 % ($v=1/1{,}04$), de modo que su valor presente unitario es $\sum_{t=1}^{5}v^t\,{}_tp$, con ${}_tp$ la probabilidad del estatus correspondiente. Los valores presentes se agregan con las cantidades **iniciales** de activos con pareja admisible, sin aplicar de nuevo la proyección con renuncias.
+Cada renta temporal paga una unidad al cierre de cada año en que se
+cumple el estatus, con descuento anual efectivo del 4 % ($v=1/1{,}04$),
+de modo que su valor presente unitario es $\sum_{t=1}^{5}v^t\,{}_tp$,
+con ${}_tp$ la probabilidad del estatus correspondiente. Los valores
+presentes se agregan con las cantidades **iniciales** de activos con
+pareja admisible, sin aplicar de nuevo la proyección con renuncias.
 
 ```{r}
 #| label: tbl-inciso-b3
@@ -337,10 +415,35 @@ data.frame(
   )
 ```
 
-Las tres coberturas son **alternativas**: no se suman entre sí ni a los flujos del seguro colectivo. Para una pareja, el máximo posible sería la renta cierta de cinco años, `r f.es(a5.cierto, 4)`. La cobertura de *ambos vivos* alcanza `r f.es(100 * rB5$VP.por.activo.con.pareja[1] / a5.cierto, 1)` % de ese máximo, porque en cinco años es muy probable que ambos sigan vivos (`r f.es(rB7$ambos.vivos[1], 0)` parejas esperadas al cierre del año 1 y `r f.es(rB7$ambos.vivos[5], 0)` al cierre del año 5, de `r f.es(rB1$con.pareja.admisible[3])`). La de *al menos uno vivo* es mayor (`r f.es(100 * rB5$VP.por.activo.con.pareja[2] / a5.cierto, 1)` %) porque también paga cuando solo queda un sobreviviente.
+Las tres coberturas son **alternativas**: no se suman entre sí ni a los
+flujos del seguro colectivo. Para una pareja, el máximo posible sería la
+renta cierta de cinco años, `r f.es(a5.cierto, 4)`. La cobertura de
+*ambos vivos* alcanza
+`r f.es(100 * rB5$VP.por.activo.con.pareja[1] / a5.cierto, 1)` % de ese
+máximo, porque en cinco años es muy probable que ambos sigan vivos
+(`r f.es(rB7$ambos.vivos[1], 0)` parejas esperadas al cierre del año 1 y
+`r f.es(rB7$ambos.vivos[5], 0)` al cierre del año 5, de
+`r f.es(rB1$con.pareja.admisible[3])`). La de *al menos uno vivo* es
+mayor (`r f.es(100 * rB5$VP.por.activo.con.pareja[2] / a5.cierto, 1)` %)
+porque también paga cuando solo queda un sobreviviente.
 
-Conviene distinguir ambos conceptos. El **último sobreviviente** paga mientras viva al menos uno de los dos, sin importar cuál; incluye el estado en que ambos viven. El **cónyuge sobreviviente** paga solo si el cónyuge vive y el activo ya falleció, un estado excluyente de *ambos vivos* y contenido en el anterior. Por eso su valor es mucho menor (`r f.es(rB5$VP.por.activo.con.pareja[3], 4)` por activo con pareja): el número esperado de parejas en ese estado crece de `r f.es(rB7$conyuge.sobreviviente[1], 0)` en el año 1 a `r f.es(rB7$conyuge.sobreviviente[5], 0)` en el año 5, pero sigue siendo pequeño en un horizonte de cinco años. Se cumple que *al menos uno vivo* es igual a *ambos vivos* más *cónyuge sobreviviente* más el estado en que sobrevive solo el activo, cuyo VP agregado es `r f.es(rB5$VP.agregado[2] - rB5$VP.agregado[1] - rB5$VP.agregado[3], 2)` u.m. Como se parte de las cantidades iniciales sin aplicar renuncias, estos valores no reflejan la salida de contratos por renuncia y deben leerse como valoración de coberturas alternativas sobre la población inicial, no como flujos del seguro colectivo.
-
+Conviene distinguir ambos conceptos. El **último sobreviviente** paga
+mientras viva al menos uno de los dos, sin importar cuál; incluye el
+estado en que ambos viven. El **cónyuge sobreviviente** paga solo si el
+cónyuge vive y el activo ya falleció, un estado excluyente de *ambos
+vivos* y contenido en el anterior. Por eso su valor es mucho menor
+(`r f.es(rB5$VP.por.activo.con.pareja[3], 4)` por activo con pareja): el
+número esperado de parejas en ese estado crece de
+`r f.es(rB7$conyuge.sobreviviente[1], 0)` en el año 1 a
+`r f.es(rB7$conyuge.sobreviviente[5], 0)` en el año 5, pero sigue siendo
+pequeño en un horizonte de cinco años. Se cumple que *al menos uno vivo*
+es igual a *ambos vivos* más *cónyuge sobreviviente* más el estado en
+que sobrevive solo el activo, cuyo VP agregado es
+`r f.es(rB5$VP.agregado[2] - rB5$VP.agregado[1] - rB5$VP.agregado[3], 2)`
+u.m. Como se parte de las cantidades iniciales sin aplicar renuncias,
+estos valores no reflejan la salida de contratos por renuncia y deben
+leerse como valoración de coberturas alternativas sobre la población
+inicial, no como flujos del seguro colectivo.
 
 ## C. Flujos, reservas suministradas y profit testing
 
@@ -348,7 +451,6 @@ Conviene distinguir ambos conceptos. El **último sobreviviente** paga mientras 
 #show table: set text(size: 11pt)
 #show table: set par(justify: false)
 ```
-
 ```{r}
 #| label: tbl-resultados-base
 #| tbl-cap: "Resultados anuales del profit testing (MM de u.m.)"
@@ -383,39 +485,47 @@ tabla.resultados %>%
   )
 ```
 
-Para el **tercer año de proyección** se parte de los activos vigentes al inicio del año y de los supuestos establecidos para **primas, gastos, comisiones, mortalidad, rendimiento y reservas**. El resultado económico se calcula mediante la metodología de *profit testing*: 
+Para el **tercer año de proyección** se parte de los activos vigentes al
+inicio del año y de los supuestos establecidos para **primas, gastos,
+comisiones, mortalidad, rendimiento y reservas**. El resultado económico
+se calcula mediante la metodología de *profit testing*:
 
+$$ \Pi_t = A_t(1+j) - Beneficios_t - Reservas_t$$ donde:
+$$\qquad A_t= Reserva_{t-1}+Primas_t-Gastos_t-Comisiones_t$$ Son los
+recursos iniciales al inicio del año, la reserva inicial tiene un efecto
+positivo sobre el resultado porque forma parte de los recursos
+disponibles al inicio del año y genera rendimiento junto con las primas.
 
-$$ \Pi_t = A_t(1+j) - Beneficios_t - Reservas_t$$
-donde:
-$$\qquad A_t= Reserva_{t-1}+Primas_t-Gastos_t-Comisiones_t$$
-Son los recursos iniciales al inicio del año, la reserva inicial tiene un efecto positivo sobre el resultado porque forma parte de los recursos disponibles al inicio del año y genera rendimiento junto con las primas.
+Para calcular el resultados de la cartera cálculamos los montos totales
+con las pólizas vigentes al inicio del año tres, de modo que:
+$\quad A_3$ = 6.957,216\
 
-Para calcular el resultados de la cartera cálculamos los montos totales con las pólizas vigentes al inicio del año tres, de modo que: $\quad A_3$ =  6.957,216 \
+Los recursos netos se invierten al rendimiento esperado del 5%:
+$\quad A_3(1.05)$ = 7.305,074
 
-Los recursos netos se invierten al rendimiento esperado del 5%: $\quad A_3(1.05)$ = 7.305,074 
-
-Esto representa el monto disponible en millones de u.m al cierre del año, antes de reconocer siniestros y reservas finales.
+Esto representa el monto disponible en millones de u.m al cierre del
+año, antes de reconocer siniestros y reservas finales.
 
 El costo esperado de fallecimientos se obtiene como:
-$$Beneficios_3=D_3\times S$$
-donde: \
-$\qquad D_3:\quad$fallecimientos esperados en el año 3 (995), \
-
+$$Beneficios_3=D_3\times S$$ donde:\
+$\qquad D_3:\quad$fallecimientos esperados en el año 3 (995),\
 
 $\qquad S:\quad$el monto de beneficio por fallecimiento (5 000 000 u.m)
 
-Al cierre del año queda una población activa que continuará vigente. Para esas pólizas debe mantenerse una reserva:
+Al cierre del año queda una población activa que continuará vigente.
+Para esas pólizas debe mantenerse una reserva:
 
-$$Reserva_3=N_3 \times v_3 $$
-donde: \
-$\qquad N_3:\quad$activos al cierre (92 103), \
-$\qquad v_3:\quad$reserva por póliza al cierre año 3 (25 000 u.m), \
-La reserva final tiene un efecto negativo porque representa una obligación que debe mantenerse para las pólizas que permanecen vigentes. Por ello, los recursos destinados a constituir dicha reserva no pueden reconocerse como utilidad del período.
+$$Reserva_3=N_3 \times v_3 $$ donde:\
+$\qquad N_3:\quad$activos al cierre (92 103),\
+$\qquad v_3:\quad$reserva por póliza al cierre año 3 (25 000 u.m),\
+La reserva final tiene un efecto negativo porque representa una
+obligación que debe mantenerse para las pólizas que permanecen vigentes.
+Por ello, los recursos destinados a constituir dicha reserva no pueden
+reconocerse como utilidad del período.
 
-Finalmente:
-$$\Pi_3 = 7305.074 − 4977.008 − 2302.563$$
-El valor obtenido **25,50 MM u.m** representa la utilidad económica esperada de la cartera durante el tercer año.
+Finalmente: $$\Pi_3 = 7305.074 − 4977.008 − 2302.563$$ El valor obtenido
+**25,50 MM u.m** representa la utilidad económica esperada de la cartera
+durante el tercer año.
 
 ```{r}
 #| label: tbl-inciso-c1
@@ -435,19 +545,30 @@ knitr::kable(
 
 ```
 
-El resultado anterior se debe distinguir de los **recursos o el efectivo disponible**, note que para el mismo año tres el saldo de cierre antes de aportes, se calcula cómo:
+El resultado anterior se debe distinguir de los **recursos o el efectivo
+disponible**, note que para el mismo año tres el saldo de cierre antes
+de aportes, se calcula cómo:
 
-$$\tilde{F}_3 = ({F}_2 + P_3 - G_3-C_3) \times (1,05) - B_3 $$
-donde: \
-$\qquad F_2$ : es el saldo de cierre del segundo año después de aportes (1.086,96 MM u.m), \
-$\qquad P_3, C_3, B_3$ :  las primas cobradas (4.798,08 MM u.m), comisiones cobradas (239,90 MM u.m) \ 
-$\qquad$  y beneficios esperados (4.977,01 MM u.m), respectivamente  \
-  
+$$\tilde{F}_3 = ({F}_2 + P_3 - G_3-C_3) \times (1,05) - B_3 $$ donde:\
+$\qquad F_2$ : es el saldo de cierre del segundo año después de aportes
+(1.086,96 MM u.m),\
+$\qquad P_3, C_3, B_3$ : las primas cobradas (4.798,08 MM u.m),
+comisiones cobradas (239,90 MM u.m)   $\qquad$ y beneficios esperados
+(4.977,01 MM u.m), respectivamente\
 
-En el tercer año, los recursos antes de aportes alcanzan −57,22 MM u.m., pese a que el **profit testing** muestra un resultado positivo. Esto responde a sus distintos objetivos: el **profit testing** busca evaluar la rentabilidad económica de los contratos, determinando si los ingresos y rendimientos compensan los costos, beneficios y variaciones de reservas. En cambio, los **recursos al cierre** buscan evaluar la disponibilidad financiera acumulada para afrontar las salidas de efectivo y determinar si se requieren aportes adicionales.
+En el tercer año, los recursos antes de aportes alcanzan −57,22 MM u.m.,
+pese a que el **profit testing** muestra un resultado positivo. Esto
+responde a sus distintos objetivos: el **profit testing** busca evaluar
+la rentabilidad económica de los contratos, determinando si los ingresos
+y rendimientos compensan los costos, beneficios y variaciones de
+reservas. En cambio, los **recursos al cierre** buscan evaluar la
+disponibilidad financiera acumulada para afrontar las salidas de
+efectivo y determinar si se requieren aportes adicionales.
 
-La diferencia central es que los **recursos** no incorporan reservas, pues estas no constituyen capital libre, mientras que el **profit testing** sí reconoce el efecto económico de su constitución y liberación al calcular la rentabilidad anual.
-
+La diferencia central es que los **recursos** no incorporan reservas,
+pues estas no constituyen capital libre, mientras que el **profit
+testing** sí reconoce el efecto económico de su constitución y
+liberación al calcular la rentabilidad anual.
 
 ```{r}
 #| label: tbl-c2
@@ -470,7 +591,6 @@ tabla.recursos  %>%
     align = c("l","c","c","c")
   )
 ```
-
 
 ## D. Escenario adverso y respaldo de las reservas
 
@@ -496,7 +616,8 @@ tabla.comp.adv %>%
 
 ```
 
-Tenemos que en el resultado anual del profit testing en el escenario adverso se mide por:
+Tenemos que en el resultado anual del profit testing en el escenario
+adverso se mide por:
 $$\Pi_t^{adverso}=(A_t-\Delta G_t)(1.04) -B_t-V_t ,\quad con \quad\Delta G = 1000 \quad y \quad j' = 0,04$$
 Por tanto:
 
@@ -504,40 +625,78 @@ $$\Pi_t^{base}-\Pi_t^{adverso} =0,01A_t + 1.04 \times 1000$$
 
 Mide el cambio entre ambos resultados para cada año.
 
-Se observa que el efecto conjunto del **menor rendimiento** y el **mayor gasto por póliza** reduce los fondos proyectados. Ambos factores interactúan, pues el gasto adicional disminuye los fondos sobre los que se aplica el rendimiento, atenuando así el impacto de su reducción. Por ello, **el deterioro conjunto es menor que la suma de los efectos individuales**, aunque ambos contribuyen negativamente al resultado.
+Se observa que el efecto conjunto del **menor rendimiento** y el **mayor
+gasto por póliza** reduce los fondos proyectados. Ambos factores
+interactúan, pues el gasto adicional disminuye los fondos sobre los que
+se aplica el rendimiento, atenuando así el impacto de su reducción. Por
+ello, **el deterioro conjunto es menor que la suma de los efectos
+individuales**, aunque ambos contribuyen negativamente al resultado.
 
-Los resultados muestran un **deterioro económico** en todos los años: el NPV disminuye de −12.912,86 a −13.617,35 MM u.m., mientras que el margen sobre primas descontadas pasa de −57,88 % a −61,04 %. Asimismo, los **recursos financieros son insuficientes para cubrir las reservas** suministradas en el primer año de ambos escenarios. Aunque los aportes evitan déficits de efectivo, no garantizan dicha cobertura.
+Los resultados muestran un **deterioro económico** en todos los años: el
+NPV disminuye de −12.912,86 a −13.617,35 MM u.m., mientras que el margen
+sobre primas descontadas pasa de −57,88 % a −61,04 %. Asimismo, los
+**recursos financieros son insuficientes para cubrir las reservas**
+suministradas en el primer año de ambos escenarios. Aunque los aportes
+evitan déficits de efectivo, no garantizan dicha cobertura.
 
-Ante los resultados, se recomienda **revisar la estructura de primas**, dado el NPV negativo en ambos escenarios; **controlar los gastos administrativos**, cuyo aumento deteriora la rentabilidad; y **revisar la estrategia de inversión** para reducir la exposición a caídas en los rendimientos.
+Ante los resultados, se recomienda **revisar la estructura de primas**,
+dado el NPV negativo en ambos escenarios; **controlar los gastos
+administrativos**, cuyo aumento deteriora la rentabilidad; y **revisar
+la estrategia de inversión** para reducir la exposición a caídas en los
+rendimientos.
 
-Asimismo, ante las necesidades de liquidez proyectadas, especialmente en escenarios adversos, se recomienda **planificar los aportes financieros** para evitar déficits de efectivo y evaluar la relación entre los recursos disponibles y las reservas, identificando posibles necesidades adicionales de respaldo. Estas medidas buscan mejorar la rentabilidad, controlar los costos y fortalecer la capacidad financiera de la cartera.
+Asimismo, ante las necesidades de liquidez proyectadas, especialmente en
+escenarios adversos, se recomienda **planificar los aportes
+financieros** para evitar déficits de efectivo y evaluar la relación
+entre los recursos disponibles y las reservas, identificando posibles
+necesidades adicionales de respaldo. Estas medidas buscan mejorar la
+rentabilidad, controlar los costos y fortalecer la capacidad financiera
+de la cartera.
 
 ```{=typst}
 #pagebreak()
 ```
-
 ## E. Equity-linked y rentabilidad estocástica
 
-Se evaluó **una cuenta individual representativa de un hombre de 45 años**, independiente de la cartera colectiva. En **R**, con `set.seed(2026)`, se generaron 1.000 trayectorias financieras de cinco años mediante logrendimientos independientes de media 0,04 y desviación estándar 0,15. Se usaron las **mismas trayectorias** para ambas garantías (100.000 y 110.000 u.m.) y un cargo del 2 % sobre el saldo al inicio de cada año.
+Se evaluó **una cuenta individual representativa de un hombre de 45
+años**, independiente de la cartera colectiva. En **R**, con
+`set.seed(2026)`, se generaron 1.000 trayectorias financieras de cinco
+años mediante logrendimientos independientes de media 0,04 y desviación
+estándar 0,15. Se usaron las **mismas trayectorias** para ambas
+garantías (100.000 y 110.000 u.m.) y un cargo del 2 % sobre el saldo al
+inicio de cada año.
 
-La cuenta parte de 100.000 u.m. y, después del cargo, acumula el rendimiento del año. Si Z es una variable normal estándar, la evolución es:
+La cuenta parte de 100.000 u.m. y, después del cargo, acumula el
+rendimiento del año. Si Z es una variable normal estándar, la evolución
+es:
 
 ```{=typst}
 $ A_t = 0.98 dot A_(t-1) dot exp(0.04 + 0.15 Z_t) $
 ```
-La permanencia contractual combina la mortalidad masculina de las edades 45 a 49 con la renuncia anual del 3 %, bajo fuerzas constantes durante cada año. Se supone independencia entre mortalidad, renuncia y rendimientos. Con s como probabilidad acumulada de permanencia:
+La permanencia contractual combina la mortalidad masculina de las edades
+45 a 49 con la renuncia anual del 3 %, bajo fuerzas constantes durante
+cada año. Se supone independencia entre mortalidad, renuncia y
+rendimientos. Con s como probabilidad acumulada de permanencia:
 
 ```{=typst}
 $ s_0 = 1, quad s_t = s_(t-1)(1-q_(44+t))(1-0.03) $
 ```
-Los cargos se reciben al **inicio** de cada año; el complemento de la garantía se paga al **cierre** del año 5. Para cada trayectoria, los valores presentes son:
+Los cargos se reciben al **inicio** de cada año; el complemento de la
+garantía se paga al **cierre** del año 5. Para cada trayectoria, los
+valores presentes son:
 
 ```{=typst}
 $ "VP de cargos" = sum_(t=1)^5 frac(s_(t-1) dot 0.02 dot A_(t-1), 1.04^(t-1)) $
 $ "VP del complemento"_G = frac(s_5 dot max(G-A_5,0), 1.04^5) $
 $ "NPV"_G = "VP de cargos" - "VP del complemento"_G $
 ```
-Se considera *pérdida* cuando el NPV es negativo; el **CTE95** es la media de las 50 mayores observaciones de la pérdida (definida como el negativo del NPV), entre las 1.000 trayectorias. El evento de *activación* (saldo final inferior a la garantía) es distinto del evento de pérdida financiera del proveedor. No se simularon fallecimientos ni renuncias individuales: su efecto se incorpora mediante probabilidades de permanencia.
+Se considera *pérdida* cuando el NPV es negativo; el **CTE95** es la
+media de las 50 mayores observaciones de la pérdida (definida como el
+negativo del NPV), entre las 1.000 trayectorias. El evento de
+*activación* (saldo final inferior a la garantía) es distinto del evento
+de pérdida financiera del proveedor. No se simularon fallecimientos ni
+renuncias individuales: su efecto se incorpora mediante probabilidades
+de permanencia.
 
 ```{r}
 #| label: tbl-inciso-e
@@ -570,50 +729,118 @@ knitr::kable(tabla_E_presentacion,
 knitr::include_graphics("cod/Inciso_E_resultados/E5_histogramas_NPV.png")
 ```
 
-En la ejecución verificada en R, el NPV medio fue **4.054,40 u.m.** para (G=100,000), frente a **1.093,46 u.m.** para (G=110,000). La frecuencia de pérdida aumentó de **24,6 % a 33,9 %** y el CTE95 de **22.959,79 a 29.892,45 u.m.**; la activación de la garantía pasó de **36,7 % a 48,5 %**. Por tanto, **se recomienda la garantía de 100.000** desde la perspectiva de rentabilidad y pérdidas de cola del proveedor, sin perjuicio de criterios comerciales. Con rendimientos y cargos iguales, elevar la garantía nunca reduce el complemento ni aumenta el NPV de una trayectoria; esta condición se confirmó junto con las otras diez comprobaciones.
+En la ejecución verificada en R, el NPV medio fue **4.054,40 u.m.** para
+(G=100,000), frente a **1.093,46 u.m.** para (G=110,000). La frecuencia
+de pérdida aumentó de **24,6 % a 33,9 %** y el CTE95 de **22.959,79 a
+29.892,45 u.m.**; la activación de la garantía pasó de **36,7 % a 48,5
+%**. Por tanto, **se recomienda la garantía de 100.000** desde la
+perspectiva de rentabilidad y pérdidas de cola del proveedor, sin
+perjuicio de criterios comerciales. Con rendimientos y cargos iguales,
+elevar la garantía nunca reduce el complemento ni aumenta el NPV de una
+trayectoria; esta condición se confirmó junto con las otras diez
+comprobaciones.
 
-El detalle anual de la trayectoria 1, las 1.000 observaciones de NPV y las verificaciones se conservan en `cod/Inciso_E_resultados/` como anexos reproducibles.
+El detalle anual de la trayectoria 1, las 1.000 observaciones de NPV y
+las verificaciones se conservan en `cod/Inciso_E_resultados/` como
+anexos reproducibles.
 
 ```{=typst}
 #pagebreak()
 ```
 ## F. Interpretación conceptual de NIIF 17
 
-**1. Medición inicial y ajuste por riesgo (RA).** Para el seguro de fallecimiento del inciso C se considerarían, dentro de los límites contractuales aplicables, las **primas anuales anticipadas** (50.000 por vigente), los **beneficios por fallecimiento** (5.000.000 al cierre del año), las **comisiones del 5 %**, los **gastos anuales** (10.000 por vigente) y la **adquisición inicial** (75.000 por contrato), con sus momentos de pago y probabilidades de mortalidad y renuncia. Bajo NIIF 17, los flujos de cumplimiento incorporan estimaciones actuales, el valor temporal del dinero y un **RA** que refleja la compensación exigida por soportar incertidumbre no financiera, como variaciones en mortalidad, renuncia y gastos.
+**1. Medición inicial y ajuste por riesgo (RA).** Para el seguro de
+fallecimiento del inciso C se considerarían, dentro de los límites
+contractuales aplicables, las **primas anuales anticipadas** (50.000 por
+vigente), los **beneficios por fallecimiento** (5.000.000 al cierre del
+año), las **comisiones del 5 %**, los **gastos anuales** (10.000 por
+vigente) y la **adquisición inicial** (75.000 por contrato), con sus
+momentos de pago y probabilidades de mortalidad y renuncia. Bajo NIIF
+17, los flujos de cumplimiento incorporan estimaciones actuales, el
+valor temporal del dinero y un **RA** que refleja la compensación
+exigida por soportar incertidumbre no financiera, como variaciones en
+mortalidad, renuncia y gastos.
 
-**2. CSM y onerosidad.** La **CSM** es la utilidad aún no devengada por los servicios de seguro futuros de un grupo de contratos. En un grupo inicialmente rentable, esa utilidad se difiere y reconoce a medida que se presta el servicio; en uno **oneroso**, la pérdida inicial se reconoce en resultados, en vez de establecer una CSM positiva. La comparación requiere las reglas de agrupación y medición de NIIF 17, no solo el resultado de una póliza aislada.
+**2. CSM y onerosidad.** La **CSM** es la utilidad aún no devengada por
+los servicios de seguro futuros de un grupo de contratos. En un grupo
+inicialmente rentable, esa utilidad se difiere y reconoce a medida que
+se presta el servicio; en uno **oneroso**, la pérdida inicial se
+reconoce en resultados, en vez de establecer una CSM positiva. La
+comparación requiere las reglas de agrupación y medición de NIIF 17, no
+solo el resultado de una póliza aislada.
 
-**3. NPV frente a CSM.** El *profit testing* de C calcula el NPV descontando resultados proyectados de la cartera al **4 %**, con rendimiento financiero supuesto del **5 %** y adquisición reconocida inicialmente. Un NPV positivo bajo esos supuestos **no prueba** una CSM positiva: NIIF 17 puede emplear otras hipótesis actuales, tasas de descuento pertinentes, ajuste por riesgo, límites y agrupaciones contractuales. Además, el NPV mide rentabilidad económica proyectada, mientras que la CSM determina utilidad contable futura no devengada.
+**3. NPV frente a CSM.** El *profit testing* de C calcula el NPV
+descontando resultados proyectados de la cartera al **4 %**, con
+rendimiento financiero supuesto del **5 %** y adquisición reconocida
+inicialmente. Un NPV positivo bajo esos supuestos **no prueba** una CSM
+positiva: NIIF 17 puede emplear otras hipótesis actuales, tasas de
+descuento pertinentes, ajuste por riesgo, límites y agrupaciones
+contractuales. Además, el NPV mide rentabilidad económica proyectada,
+mientras que la CSM determina utilidad contable futura no devengada.
 
-**4. CSM, reserva y efectivo.** La **reserva suministrada** en C (por contrato vigente: 0, 40.000, 35.000, 25.000, 15.000 y 0 a lo largo de los cierres correspondientes) es un insumo técnico para el *profit testing*, **no** la CSM. El **efectivo disponible** se estudia aparte mediante recursos iniciales, rendimientos y posibles aportes para cubrir necesidades de liquidez. Liberar una reserva en un cálculo técnico no equivale a cobrar efectivo, un aporte de fondos no es utilidad y una CSM positiva no asegura liquidez. Por eso, rentabilidad, medición contable y suficiencia de recursos deben evaluarse por separado.
-
+**4. CSM, reserva y efectivo.** La **reserva suministrada** en C (por
+contrato vigente: 0, 40.000, 35.000, 25.000, 15.000 y 0 a lo largo de
+los cierres correspondientes) es un insumo técnico para el *profit
+testing*, **no** la CSM. El **efectivo disponible** se estudia aparte
+mediante recursos iniciales, rendimientos y posibles aportes para cubrir
+necesidades de liquidez. Liberar una reserva en un cálculo técnico no
+equivale a cobrar efectivo, un aporte de fondos no es utilidad y una CSM
+positiva no asegura liquidez. Por eso, rentabilidad, medición contable y
+suficiencia de recursos deben evaluarse por separado.
 
 ```{=typst}
 #pagebreak()
 ```
-
 # Evaluación del aumento de prima
 
-El incremento de la prima anual de 50 000 a 55 000 u.m. **mejora los indicadores económicos y financieros**. El **NPV** pasa de −12 912,86 a −10 772,98 MM u.m., el **margen** de −57,88 % a −43,90 %, el **saldo mínimo** antes de aportes de −1 591,75 a −468,03 MM u.m. y los **aportes totales disminuyen un 84,7 %**. Asimismo, la diferencia entre recursos y reservas del primer año mejora de −2 024,61 a −1 505,89 MM u.m.
+El incremento de la prima anual de 50 000 a 55 000 u.m. **mejora los
+indicadores económicos y financieros**. El **NPV** pasa de −12 912,86 a
+−10 772,98 MM u.m., el **margen** de −57,88 % a −43,90 %, el **saldo
+mínimo** antes de aportes de −1 591,75 a −468,03 MM u.m. y los **aportes
+totales disminuyen un 84,7 %**. Asimismo, la diferencia entre recursos y
+reservas del primer año mejora de −2 024,61 a −1 505,89 MM u.m.
 
-Dado que las comisiones representan el 5 % de las primas, el aumento de 5 000 u.m. por póliza eleva la comisión de 2 500 a 2 750 u.m., generando un **ingreso neto adicional de 4 750 u.m. por póliza**. Esto mejora los fondos acumulados y sus rendimientos al 5 %. En consecuencia, el resultado del tercer año aumenta de 25,50 a 504,11 MM u.m., mientras que los años 2, 4 y 5 pasan a resultados positivos. **El primer año continúa registrando pérdidas importantes** por los gastos de adquisición.
+Dado que las comisiones representan el 5 % de las primas, el aumento de
+5 000 u.m. por póliza eleva la comisión de 2 500 a 2 750 u.m., generando
+un **ingreso neto adicional de 4 750 u.m. por póliza**. Esto mejora los
+fondos acumulados y sus rendimientos al 5 %. En consecuencia, el
+resultado del tercer año aumenta de 25,50 a 504,11 MM u.m., mientras que
+los años 2, 4 y 5 pasan a resultados positivos. **El primer año continúa
+registrando pérdidas importantes** por los gastos de adquisición.
 
 ## Limitaciones de mantener el supuesto de renuncia
 
-Mantener la renuncia del 3 % **supone que el aumento de prima no modifica el comportamiento de los asegurados**. Sin embargo, mayores renuncias reducirían las primas futuras, pero también los gastos y comisiones, además de modificar los beneficios esperados y las reservas. Por tanto, **el efecto neto sobre la rentabilidad y liquidez es incierto** y depende de las salidas adicionales y sus flujos asociados.
+Mantener la renuncia del 3 % **supone que el aumento de prima no
+modifica el comportamiento de los asegurados**. Sin embargo, mayores
+renuncias reducirían las primas futuras, pero también los gastos y
+comisiones, además de modificar los beneficios esperados y las reservas.
+Por tanto, **el efecto neto sobre la rentabilidad y liquidez es
+incierto** y depende de las salidas adicionales y sus flujos asociados.
 
 ## Recomendación: Adoptar la medida de manera condicionada
 
-El aumento de prima **mejora los recursos, reduce los aportes y eleva el NPV**, por lo que constituye una alternativa favorable. Sin embargo, **el NPV continúa siendo negativo** y existe incertidumbre sobre el comportamiento de las renuncias, lo que impide recomendar su adopción incondicional.
+El aumento de prima **mejora los recursos, reduce los aportes y eleva el
+NPV**, por lo que constituye una alternativa favorable. Sin embargo,
+**el NPV continúa siendo negativo** y existe incertidumbre sobre el
+comportamiento de las renuncias, lo que impide recomendar su adopción
+incondicional.
 
-Antes de implementarlo, se recomienda **evaluar la sensibilidad de las renuncias ante cambios de prima**, mediante encuestas o registros históricos comparables, y **simular escenarios adversos** para cuantificar sus posibles impactos financieros.
+Antes de implementarlo, se recomienda **evaluar la sensibilidad de las
+renuncias ante cambios de prima**, mediante encuestas o registros
+históricos comparables, y **simular escenarios adversos** para
+cuantificar sus posibles impactos financieros.
 
-Posteriormente, se propone **aplicar el ajuste en grupos de asegurados con características similares**, manteniendo **criterios tarifarios uniformes para contratos equivalentes**. Se deberá **monitorear la renuncia observada frente al 3 % supuesto** y actualizar periódicamente las proyecciones de rentabilidad, recursos, NPV y aportes requeridos, para comprobar la efectividad del ajuste sin introducir diferencias tarifarias injustificadas.
+Posteriormente, se propone **aplicar el ajuste en grupos de asegurados
+con características similares**, manteniendo **criterios tarifarios
+uniformes para contratos equivalentes**. Se deberá **monitorear la
+renuncia observada frente al 3 % supuesto** y actualizar periódicamente
+las proyecciones de rentabilidad, recursos, NPV y aportes requeridos,
+para comprobar la efectividad del ajuste sin introducir diferencias
+tarifarias injustificadas.
 
 ```{=typst}
 #pagebreak()
 ```
-
 # Anexos
 
 ```{=typst}
@@ -622,7 +849,6 @@ Posteriormente, se propone **aplicar el ajuste en grupos de asegurados con carac
 #set text(size: 9pt)
 #set table(inset: (x: 4pt, y: 3pt))
 ```
-
 ## Anexo A. Comprobaciones y población inicial por edad y sexo
 
 ```{r}
@@ -670,40 +896,7 @@ cbind(izq, der) %>%
                align = rep("r", 6))
 ```
 
-## Anexo B. Edades asignadas y probabilidades por edad y sexo
-
-```{r}
-#| label: tbl-anexo-b1
-#| echo: false
-#| message: false
-#| warning: false
-#| results: asis
-
-tabla_prob(30:max(rB2$edad.activo)) %>%
-  knitr::kable(
-    caption = "Edad asignada del cónyuge y probabilidades para todas las edades iniciales con pareja, al cierre del año $t$ indicado entre paréntesis",
-    align = c("l", rep("c", 8))
-  )
-```
-
-```{r}
-#| label: tbl-anexo-b2
-#| echo: false
-#| message: false
-#| warning: false
-#| results: asis
-
-data.frame(
-  Comprobación = c("Al menos uno vivo = ambos + cónyuge sobreviviente + activo sobreviviente",
-                   "Al menos uno vivo = $_tp_x+{}_tp_y-{}_tp_{xy}$",
-                   "$_tp_{xy}\\le {}_tp_y\\le {}_tp_{\\overline{xy}}$",
-                   "Todas las probabilidades pertenecen a $[0,1]$"),
-  Resultado = ifelse(rB8$resultado, "Cumple", "No cumple")
-) %>%
-  knitr::kable(caption = "Comprobaciones del inciso B", align = c("l", "c"))
-```
-
-## Flujos profit testing 
+## Flujos profit testing
 
 ```{=typst}
 #figure(
@@ -753,7 +946,6 @@ data.frame(
   kind: table,
 ) <tbl-detalle-npv>
 ```
-
 ## Escenario adverso: menor rendimiento y mayor gasto por póliza
 
 ```{=typst}
@@ -806,7 +998,6 @@ data.frame(
   kind: table,
 ) <tbl-resultados-completos>
 ```
-
 ```{=typst}
 #figure(
   align(center)[
@@ -841,11 +1032,9 @@ data.frame(
   kind: table,
 ) <tbl-recursos-adverso>
 ```
-
 ```{=typst}
 #pagebreak()
 ```
-
 ## Cálculo adicional: aumento de prima
 
 ```{r}
@@ -884,14 +1073,16 @@ grafico.comp.flujos.ad
 
 ```
 
-
 ```{=typst}
 #pagebreak()
 ```
-
 ## Anexo E. Trayectoria verificable y comprobaciones del modelo equity-linked
 
-El siguiente cuadro presenta la trayectoria 1 de la simulación, utilizada para comprobar el orden de los cargos, la evolución del saldo y el valor presente de los ingresos del proveedor. Los cálculos corresponden a una cuenta inicial de 100.000 u.m. y a cinco años de proyección.
+El siguiente cuadro presenta la trayectoria 1 de la simulación,
+utilizada para comprobar el orden de los cargos, la evolución del saldo
+y el valor presente de los ingresos del proveedor. Los cálculos
+corresponden a una cuenta inicial de 100.000 u.m. y a cinco años de
+proyección.
 
 ```{r}
 #| label: tbl-anexo-e1
@@ -918,7 +1109,10 @@ detalle_E |>
   )
 ```
 
-Se verificó que los cargos se deducen antes de aplicar el rendimiento, que los saldos de cierre coinciden con los saldos iniciales del período siguiente y que el NPV corresponde a la diferencia entre el valor presente de los cargos y el valor presente del complemento de garantía.
+Se verificó que los cargos se deducen antes de aplicar el rendimiento,
+que los saldos de cierre coinciden con los saldos iniciales del período
+siguiente y que el NPV corresponde a la diferencia entre el valor
+presente de los cargos y el valor presente del complemento de garantía.
 
 ```{r}
 #| label: tbl-anexo-e2
@@ -938,55 +1132,108 @@ knitr::kable(
 )
 ```
 
-Las 11 comprobaciones automáticas presentaron resultado satisfactorio durante la ejecución en RStudio. Los archivos completos de la simulación, incluidas las 1.000 observaciones del NPV, se encuentran en `cod/Inciso_E_resultados/E3_NPV_trayectorias.csv`. El script `cod/Inciso_E.R` permite reproducir los resultados mediante la semilla 2026 y los parámetros del ejercicio.
+Las 11 comprobaciones automáticas presentaron resultado satisfactorio
+durante la ejecución en RStudio. Los archivos completos de la
+simulación, incluidas las 1.000 observaciones del NPV, se encuentran en
+`cod/Inciso_E_resultados/E3_NPV_trayectorias.csv`. El script
+`cod/Inciso_E.R` permite reproducir los resultados mediante la semilla
+2026 y los parámetros del ejercicio.
 
 ```{=typst}
 #pagebreak()
 ```
-
 # Contribuciones individuales
+
+**Nombre:** Luis Diego Elizondo Fennell.
+
+**Tarea técnica:** Población, decrementos y multiestado, y varias vidas
+(Inciso A e Inciso B).
+
+**Código:**
+
+-   `cod/Inciso_A.R`,
+
+-   `cod/Inciso_B.R`.
+
+**Resultados:** Tablas en formato `.csv` en las carpetas:
+
+-   `cod/Inciso_A_resultados`,
+
+-   `cod/Inciso_B_resultados`.
+
+**Declaración de uso de IA:** Se utilizó Claude (Anthropic, 2026) como
+herramienta de apoyo para la elaboración y depuración de código en R, la
+revisión de redacción de las secciones A y B del reporte, y la
+aclaración de conceptos. Los resultados y contenidos generados fueron
+revisados y validados por el autor.
 
 **Nombre:** Jean Carlo Sanabria Martínez.
 
-**Tarea técnica:** Profit testing, recursos y comparación de escenarios adicional y adverso (*Inciso C*, *Inciso D* y sección *4. Cálculo adicional de la ronda 1* en la guía de trabajo).
+**Tarea técnica:** Profit testing, recursos y comparación de escenarios
+adicional y adverso (*Inciso C*, *Inciso D* y sección *4. Cálculo
+adicional de la ronda 1* en la guía de trabajo).
 
-**Código:** 
+**Código:**
 
-- `cod/Inciso_C.R`,
+-   `cod/Inciso_C.R`,
 
-- `cod/Inciso_D.R`,
+-   `cod/Inciso_D.R`,
 
-- `cos/Calculo_adicional.R`
+-   `cos/Calculo_adicional.R`
 
 **Resultados:** Tablas en formato `.csv` en la carpetas:
 
-- `cod/Inciso_C_resultados`, 
+-   `cod/Inciso_C_resultados`,
 
-- `cod/Inciso_D_resultados`,
+-   `cod/Inciso_D_resultados`,
 
-- `cod/Adicional_resultados`
+-   `cod/Adicional_resultados`
 
-**Declaración de uso de IA:** Se utilizó ChatGPT (OpenAI, 2026) como herramienta de apoyo para la revisión de la redacción, la aclaración de conceptos y la asistencia secundaria en la elaboración de código. Los resultados y contenidos generados fueron revisados y validados por el autor.
+**Declaración de uso de IA:** Se utilizó ChatGPT (OpenAI, 2026) como
+herramienta de apoyo para la revisión de la redacción, la aclaración de
+conceptos y la asistencia secundaria en la elaboración de código. Los
+resultados y contenidos generados fueron revisados y validados por el
+autor.
 
-**Nombre:** Oscar Mario Espinoza Camacho (C32699).
+**Nombre:** Oscar Mario Espinoza Camacho.
 
-**Tarea técnica:** Desarrollo del inciso E (*Equity-linked y rentabilidad estocástica*) y del inciso F (*Interpretación conceptual de NIIF 17*), así como integración de ambos apartados al informe.
+**Tarea técnica:** Desarrollo del inciso E (*Equity-linked y
+rentabilidad estocástica*) y del inciso F (*Interpretación conceptual de
+NIIF 17*), así como integración de ambos apartados al informe.
 
-**Código:** `cod/Inciso_E.R`, implementado en R para simular 1.000 trayectorias de inversión durante cinco años, utilizando la semilla 2026. El programa incorpora probabilidades de permanencia, compara las garantías de 100.000 y 110.000 unidades monetarias y calcula el NPV medio del proveedor, la frecuencia de pérdida y el CTE95. El inciso F corresponde a un análisis conceptual que no requiere código adicional.
+**Código:** `cod/Inciso_E.R`, implementado en R para simular 1.000
+trayectorias de inversión durante cinco años, utilizando la semilla
+2026. El programa incorpora probabilidades de permanencia, compara las
+garantías de 100.000 y 110.000 unidades monetarias y calcula el NPV
+medio del proveedor, la frecuencia de pérdida y el CTE95. El inciso F
+corresponde a un análisis conceptual que no requiere código adicional.
 
-**Resultados:** Generación de tablas CSV, histogramas y verificaciones en la carpeta `cod/Inciso_E_resultados/`. Se obtuvo un NPV medio de 4.054,40 u.m. para la garantía de 100.000 y de 1.093,46 u.m. para la de 110.000, concluyendo que la primera presenta menor riesgo financiero para el proveedor. Se desarrollaron las cuatro respuestas conceptuales sobre NIIF 17 y se incorporaron ambos incisos al informe.
+**Resultados:** Generación de tablas CSV, histogramas y verificaciones
+en la carpeta `cod/Inciso_E_resultados/`. Se obtuvo un NPV medio de
+4.054,40 u.m. para la garantía de 100.000 y de 1.093,46 u.m. para la de
+110.000, concluyendo que la primera presenta menor riesgo financiero
+para el proveedor. Se desarrollaron las cuatro respuestas conceptuales
+sobre NIIF 17 y se incorporaron ambos incisos al informe.
 
-**Verificación:** Ejecución del script en RStudio y aprobación de las 11 comprobaciones automáticas. Se revisaron la consistencia de la evolución anual de la cuenta, los cargos, las probabilidades de permanencia y la relación entre las garantías y el NPV. Asimismo, se comprobó el renderizado de las secciones E y F en PDF.
+**Verificación:** Ejecución del script en RStudio y aprobación de las 11
+comprobaciones automáticas. Se revisaron la consistencia de la evolución
+anual de la cuenta, los cargos, las probabilidades de permanencia y la
+relación entre las garantías y el NPV. Asimismo, se comprobó el
+renderizado de las secciones E y F en PDF.
 
-**Declaración de uso de IA:** Se utilizó ChatGPT (OpenAI, GPT-6) durante noviembre de 2026 como herramienta de apoyo significativo en el desarrollo y revisión del código, la explicación de las fórmulas, la interpretación actuarial de los resultados y la redacción de los incisos E y F. Los resultados fueron comprobados mediante ejecución en RStudio, revisión de las 11 verificaciones automáticas y contraste con los materiales e instrucciones del curso.
+**Declaración de uso de IA:** Se utilizó ChatGPT (OpenAI, GPT-6) durante
+noviembre de 2026 como herramienta de apoyo significativo en el
+desarrollo y revisión del código, la explicación de las fórmulas, la
+interpretación actuarial de los resultados y la redacción de los incisos
+E y F. Los resultados fueron comprobados mediante ejecución en RStudio,
+revisión de las 11 verificaciones automáticas y contraste con los
+materiales e instrucciones del curso.
 
 # Referencias
 
 ```{=typst}
 #show link: set text(fill: blue) 
 ```
-
-
 ```{=typst}
 #block[
       #set par(hanging-indent: 1.27cm, spacing: 0.65em)
@@ -1002,7 +1249,6 @@ Hardy, M. R. (2003). Investment Guarantees: Modeling and Risk Management for Equ
 Insurance. Wiley. 
 ]
 ```
-
 ## Enlace a Repositorio
-<https://github.com/Jk0AC/Proyecto_grupal_CA0309.git>
 
+<https://github.com/Jk0AC/Proyecto_grupal_CA0309.git>
